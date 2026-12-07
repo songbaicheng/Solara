@@ -357,6 +357,78 @@ body.background-transitioning .background-stage__layer--transition {
     transform: translateY(-1px);
 }
 
+.search-btn-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.search-btn .caret-icon {
+    font-size: 0.8em;
+    margin-left: 4px;
+    transition: transform 0.25s ease;
+}
+
+.search-btn.active .caret-icon {
+    transform: rotate(-180deg);
+}
+
+.search-type-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+    min-width: 140px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 100000;
+}
+
+.search-type-menu.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.search-type-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    font-size: 0.95em;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.search-type-option:hover {
+    background: var(--primary-color);
+    color: #ffffff;
+}
+
+.search-type-option:first-child {
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+}
+
+.search-type-option:last-child {
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.dark-mode .search-type-menu {
+    background: rgba(44, 44, 44, 0.95);
+    border-color: var(--primary-color);
+}
+
 .search-btn:disabled {
     background: var(--text-secondary-color);
     cursor: not-allowed;
@@ -389,7 +461,7 @@ body.background-transitioning .background-stage__layer--transition {
 
 .search-results-toolbar {
     display: flex !important;
-    justify-content: flex-end;
+    justify-content: flex-start;
     align-items: center;
     gap: 8px;
     padding-top: 12px;
@@ -424,7 +496,7 @@ body.background-transitioning .background-stage__layer--transition {
     position: absolute;
     top: calc(100% + 4px);
     right: 0;
-    background: rgba(255, 255, 255, 0.98);
+    background: #ffffff;
     border: 1px solid var(--border-color);
     border-radius: 8px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
@@ -435,7 +507,7 @@ body.background-transitioning .background-stage__layer--transition {
 }
 
 .dark-mode .import-dropdown-menu {
-    background: rgba(28, 28, 28, 0.98);
+    background: #1c1c1c;
     border-color: rgba(255, 255, 255, 0.12);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
 }
@@ -458,6 +530,153 @@ body.background-transitioning .background-stage__layer--transition {
 
 .import-dropdown-item:hover {
     background: var(--item-hover-bg);
+}
+
+/* 子菜单样式 */
+.import-dropdown-item-with-submenu {
+    position: relative;
+}
+
+.import-dropdown-item-with-submenu .import-dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.submenu-icon {
+    font-size: 10px;
+    opacity: 0.5;
+}
+
+.import-submenu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    margin-left: 2px;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    padding: 6px 0;
+    min-width: 140px;
+    z-index: 20001;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-5px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+.dark-mode .import-submenu {
+    background: #1c1c1c;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* 下载失败弹窗详情样式 */
+.download-error-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.download-error-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    background: rgba(255, 59, 48, 0.08);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 59, 48, 0.15);
+    transition: all 0.2s ease;
+}
+
+.dark-mode .download-error-item {
+    background: rgba(255, 59, 48, 0.12);
+    border-color: rgba(255, 59, 48, 0.25);
+}
+
+.download-error-item:hover {
+    background: rgba(255, 59, 48, 0.12);
+    transform: translateX(4px);
+}
+
+.download-error-icon {
+    color: #ff3b30;
+    margin-right: 12px;
+    font-size: 16px;
+}
+
+.download-error-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.download-error-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-color);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.download-error-artist {
+    font-size: 12px;
+    color: var(--text-secondary-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.download-error-msg {
+    font-size: 11px;
+    color: #ff3b30;
+    margin-top: 4px;
+    opacity: 0.8;
+}
+
+.import-dropdown-item-with-submenu:hover .import-submenu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.import-submenu-item {
+    width: 100%;
+    padding: 8px 14px;
+    background: transparent;
+    border: none;
+    text-align: left;
+    font-size: 13px;
+    color: var(--text-primary-color);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    white-space: nowrap;
+}
+
+.import-submenu-item:hover {
+    background: var(--item-hover-bg);
+    color: var(--primary-color);
+}
+
+/* 移动端适配：子菜单向上弹出或以另一种方式显示 */
+@media (max-width: 820px) {
+    .import-submenu {
+        left: auto;
+        right: 0;
+        top: auto;
+        bottom: 100%;
+        margin-left: 0;
+        margin-bottom: 2px;
+        transform: translateY(5px);
+    }
+    
+    .import-dropdown-item-with-submenu:hover .import-submenu {
+        transform: translateY(0);
+    }
 }
 
 .search-results-list {
@@ -540,9 +759,9 @@ body.background-transitioning .background-stage__layer--transition {
 }
 
 .search-result-select {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    border-radius: 35%;
     border: 1px solid rgba(255, 255, 255, 0.4);
     background: rgba(255, 255, 255, 0.65);
     color: transparent;
@@ -641,7 +860,8 @@ body.background-transitioning .background-stage__layer--transition {
 }
 
 
-.import-selected-btn {
+.import-selected-btn,
+.select-all-btn {
     display: inline-flex;
     flex-direction: row;
     align-items: center;
@@ -656,22 +876,33 @@ body.background-transitioning .background-stage__layer--transition {
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    transition: all 0.2s ease;
     box-shadow: 0 10px 24px rgba(26, 188, 156, 0.25);
 }
 
-.import-selected-btn:disabled {
+.select-all-btn {
+    background: #34495e;
+    box-shadow: 0 10px 24px rgba(52, 73, 94, 0.25);
+}
+
+.select-all-btn.all-selected {
+    background: #e67e22;
+    box-shadow: 0 10px 24px rgba(230, 126, 34, 0.25);
+}
+
+.import-selected-btn:disabled,
+.select-all-btn:disabled {
     cursor: not-allowed;
     background: rgba(127, 140, 141, 0.5);
     box-shadow: none;
-    filter: none;
+    filter: grayscale(1);
+    opacity: 0.7;
 }
 
 .import-selected-btn:not(:disabled):hover,
-.import-selected-btn:not(:disabled):focus-visible {
+.select-all-btn:not(:disabled):hover {
     transform: translateY(-1px);
-    box-shadow: 0 14px 30px rgba(26, 188, 156, 0.32);
-    filter: brightness(1.05);
+    filter: brightness(1.1);
 }
 
 .import-selected-btn:focus-visible {
@@ -716,7 +947,19 @@ body.background-transitioning .background-stage__layer--transition {
     box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
 }
 
-.search-result-actions .action-btn.download {
+.action-btn.nas-download {
+    background: #3498db;
+    padding: 4px 8px;
+    font-size: 10px;
+}
+
+.action-btn.nas-download:hover {
+    background: #2980b9;
+    box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+}
+
+.search-result-actions .action-btn.download,
+.search-result-actions .action-btn.nas-download {
     padding: 0;
     font-size: 14px;
 }
@@ -981,6 +1224,71 @@ body.dark-mode .playlist-action-btn {
     color: var(--warning-color);
 }
 
+/* 播放列表下载按钮容器 */
+.playlist-actions-tray .import-dropdown,
+.mobile-actions-group .import-dropdown {
+    position: relative;
+    display: inline-block;
+}
+
+/* 播放列表下载下拉菜单 */
+.playlist-actions-tray .import-dropdown-menu,
+.mobile-actions-group .import-dropdown-menu {
+    position: absolute;
+    top: 100%; /* 默认向下展开 */
+    right: 0;
+    margin-top: 8px;
+    background-color: #ffffff !important;
+    background: #ffffff !important; /* 双重保险 */
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    padding: 8px 0;
+    min-width: 160px;
+    z-index: 20000;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.playlist-actions-tray .import-dropdown-menu[hidden],
+.mobile-actions-group .import-dropdown-menu[hidden] {
+    display: none !important;
+}
+
+.dark-mode .playlist-actions-tray .import-dropdown-menu,
+.dark-mode .mobile-actions-group .import-dropdown-menu {
+    background-color: #1e293b !important; /* 强制使用深色背景 */
+    background: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+}
+
+/* 移动端特殊处理，因为按钮在底部面板，需要向上展开 */
+.mobile-actions-group .import-dropdown-menu {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 12px;
+    right: 50%;
+    transform: translateX(50%);
+}
+
+.playlist-action-btn--download:hover:not(:disabled),
+.playlist-action-btn--download:focus-visible:not(:disabled) {
+    color: #3498db;
+    box-shadow: 0 14px 30px rgba(52, 152, 219, 0.25);
+    border-color: rgba(52, 152, 219, 0.4);
+}
+
+.playlist-action-btn--download-nas:hover:not(:disabled),
+.playlist-action-btn--download-nas:focus-visible:not(:disabled) {
+    color: #9b59b6;
+    box-shadow: 0 14px 30px rgba(155, 89, 182, 0.25);
+    border-color: rgba(155, 89, 182, 0.4);
+}
+
 .playlist-action-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -1155,7 +1463,7 @@ html.mobile-view .playlist-header .playlist-action-btn {
 
 .playlist-items .playlist-item {
     padding: 10px 12px;
-    padding-right: 110px;
+    padding-right: 140px;
     border-radius: 8px;
     transition: all 0.2s ease-in-out;
     cursor: pointer;
@@ -1180,6 +1488,7 @@ html.mobile-view .playlist-header .playlist-action-btn {
 
 .playlist-item-favorite,
 .playlist-item-download,
+.playlist-item-nas-download,
 .playlist-item-remove {
     position: absolute;
     top: 50%;
@@ -1201,16 +1510,17 @@ html.mobile-view .playlist-header .playlist-action-btn {
 
 .playlist-items .playlist-item:hover .playlist-item-favorite,
 .playlist-items .playlist-item:hover .playlist-item-download,
+.playlist-items .playlist-item:hover .playlist-item-nas-download,
 .playlist-items .playlist-item:hover .playlist-item-remove,
 .playlist-items .playlist-item:focus-within .playlist-item-favorite,
 .playlist-items .playlist-item:focus-within .playlist-item-download,
+.playlist-items .playlist-item:focus-within .playlist-item-nas-download,
 .playlist-items .playlist-item:focus-within .playlist-item-remove {
     opacity: 1;
 }
 
-
 .playlist-item-favorite {
-    right: 74px;
+    right: 106px;
     background: #ff4d67;
     color: #ffffff;
     border-color: rgba(255, 77, 103, 0.6);
@@ -1230,6 +1540,14 @@ html.mobile-view .playlist-header .playlist-action-btn {
 .playlist-item-favorite.is-active .fas,
 .playlist-item-favorite.is-active .far {
     color: #ffffff;
+}
+
+.playlist-item-nas-download {
+    right: 74px;
+    background: #3498db;
+    color: #ffffff;
+    border-color: rgba(52, 152, 219, 0.5);
+    box-shadow: 0 4px 10px rgba(52, 152, 219, 0.2);
 }
 
 .playlist-item-download {
@@ -1252,6 +1570,13 @@ html.mobile-view .playlist-header .playlist-action-btn {
 .playlist-items .playlist-item:focus-within .playlist-item-favorite {
     transform: translateY(-50%) scale(1.05);
     box-shadow: 0 8px 20px rgba(255, 77, 103, 0.35);
+    filter: brightness(1.05);
+}
+
+.playlist-item-nas-download:hover,
+.playlist-items .playlist-item:focus-within .playlist-item-nas-download {
+    transform: translateY(-50%) scale(1.05);
+    box-shadow: 0 8px 18px rgba(52, 152, 219, 0.25);
     filter: brightness(1.05);
 }
 
@@ -1315,7 +1640,7 @@ html.mobile-view .playlist-header .playlist-action-btn {
 }
 
 .favorites .playlist-items .playlist-item {
-    padding-right: 150px;
+    padding-right: 180px;
 }
 
 .favorite-item-action {
@@ -1336,8 +1661,13 @@ html.mobile-view .playlist-header .playlist-action-btn {
 }
 
 .favorite-item-action--add {
-    right: 74px;
+    right: 106px;
     background: var(--primary-color);
+}
+
+.favorite-item-action--nas-download {
+    right: 74px;
+    background: #3498db;
 }
 
 .favorite-item-action--download {
@@ -1971,6 +2301,49 @@ input[type="range"]:active::-moz-range-thumb {
     pointer-events: auto;
 }
 
+.quality-menu-divider {
+    height: 1px;
+    background: var(--border-color);
+    margin: 5px 0;
+    opacity: 0.5;
+}
+
+.quality-option {
+    padding: 10px 15px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-color);
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.quality-option:hover {
+    background: rgba(26, 188, 156, 0.1);
+    color: var(--primary-color);
+}
+
+.nas-option {
+    color: var(--primary-color);
+    font-weight: 500;
+}
+
+.nas-option i {
+    font-size: 14px;
+}
+
+.dynamic-quality-menu {
+    background: var(--component-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    min-width: 160px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
 /* 加载更多按钮 - 增强样式 */
 .load-more-btn {
     width: 100%;
@@ -2146,6 +2519,172 @@ input[type="range"]:active::-moz-range-thumb {
 /* 视图切换按钮 - 桌面端隐藏 */
 .view-toggle {
     display: none;
+}
+
+/* 弹窗基础样式 */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: none; /* 默认隐藏 */
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal.show {
+    display: flex; /* 显式指定为 flex */
+}
+
+.modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+.modal-container {
+    position: relative;
+    background: var(--component-bg);
+    backdrop-filter: blur(var(--backdrop-blur));
+    width: 100%;
+    max-width: 500px;
+    max-height: 80vh;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modal-in 0.3s ease-out;
+}
+
+@keyframes modal-in {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--text-secondary-color);
+    transition: color 0.2s;
+}
+
+.modal-close:hover {
+    color: var(--warning-color);
+}
+
+.modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.discovery-genre-info {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: var(--item-hover-bg);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--primary-color);
+    font-weight: 500;
+}
+
+.discovery-songs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.discovery-song-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    transition: background 0.2s;
+}
+
+.discovery-song-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.discovery-song-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.discovery-song-name {
+    display: block;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.discovery-song-artist {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary-color);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.modal-btn {
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.modal-btn--secondary {
+    background: var(--border-color);
+    color: var(--text-color);
+}
+
+.modal-btn--secondary:hover {
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.modal-btn--primary {
+    background: var(--primary-color);
+    color: white;
+}
+
+.modal-btn--primary:hover {
+    background: var(--primary-color-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(26, 188, 156, 0.3);
 }
 
 .mobile-panel {
