@@ -73,6 +73,16 @@ test('rejects cross-origin mutations and exposes only specific public assets', (
   mutationGuard(request({ origin: 'http://nas.example.com:3000' }), res, () => permitted++);
   mutationGuard(request({}), res, () => permitted++);
   assert.equal(permitted, 2);
+  mutationGuard(request({ origin: 'https://music.example.net', 'sec-fetch-site': 'same-origin' }), res, () => permitted++);
+  assert.equal(permitted, 3);
+  for (const [origin, site] of [
+    ['https://other.example.net', 'same-site'],
+    ['http://nas.example.com:3000', 'cross-site'],
+    ['null', 'same-origin'],
+  ]) {
+    mutationGuard(request({ origin, 'sec-fetch-site': site }), res, () => assert.fail());
+    assert.equal(res.statusCode, 403);
+  }
   for (const pathname of ['/server.js', '/solara.db', '/.env', '/package.json', '/lib/palette.js', '/downloads/a.mp3']) {
     assert.equal(staticAssets.has(pathname), false);
   }
