@@ -1,8 +1,16 @@
 # Dependency directories
 node_modules/
 
-# SQLite database
-solara.db
+# SQLite database and generated runtime artifacts
+*.db
+*.db-*
+data/
+downloads/
+temp_downloads/
+*.part
+*.tar
+*.tar.gz
+coverage/
 
 # macOS files
 .DS_Store
