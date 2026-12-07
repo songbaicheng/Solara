@@ -678,26 +678,35 @@ function buildAudioProxyUrl(url) {
     }
 }
 
-const SOURCE_OPTIONS = [
-    { value: "netease", label: "网易云" },
-    { value: "kuwo", label: "酷我" },
-    { value: "tencent", label: "QQ" },
-    { value: "joox", label: "JOOX" },
-    { value: "tidal", label: "tidal" },
-    { value: "spotify", label: "spotify" },
-    { value: "ytmusic", label: "ytmusic" },
-    { value: "qobuz", label: "qobuz" },
-    { value: "deezer", label: "deezer" },
-    { value: "apple", label: "apple" },
-    { value: "migu", label: "咪咕" },
-    { value: "kugou", label: "酷狗" },
-    { value: "ximalaya", label: "喜马拉雅" },
-    { value: "bilibili", label: "哔哩哔哩" },
-];
-
+let SOURCE_OPTIONS = [{ value: "all", label: "全部" }, { value: "netease", label: "网易云" }, { value: "joox", label: "JOOX" }];
+let sourcesPromise = null;
 function normalizeSource(value) {
-    const allowed = SOURCE_OPTIONS.map(option => option.value);
-    return allowed.includes(value) ? value : SOURCE_OPTIONS[0].value;
+    return window.SolaraNas.selectSource(value, SOURCE_OPTIONS);
+}
+function initializeSources() {
+    if (!sourcesPromise) sourcesPromise = (async () => {
+        try {
+            const data = await window.SolaraNas.requestJson('/api/sources');
+            SOURCE_OPTIONS = window.SolaraNas.normalizeSources(data.sources);
+        } catch (error) {
+            SOURCE_OPTIONS = [{ value: "all", label: "全部" }];
+            showNotification(`音源列表加载失败：${error.message}`, "error");
+        }
+        const previous = state.searchSource;
+        state.searchSource = normalizeSource(previous);
+        safeSetLocalStorage("searchSource", state.searchSource);
+        if (previous !== state.searchSource) {
+            state.searchResults = [];
+            state.searchPage = 1;
+            state.hasMoreResults = true;
+            resetSelectedSearchResults();
+        }
+        persistLastSearchState();
+        buildSourceMenu();
+        updateSourceLabel();
+        return SOURCE_OPTIONS;
+    })();
+    return sourcesPromise;
 }
 
 const QUALITY_OPTIONS = [
@@ -817,55 +826,9 @@ const API = {
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     },
 
-    fetchJson: async (url) => {
-        try {
-            const response = await fetch(url, {
-                headers: {
-                    "Accept": "application/json",
-                },
-            });
+    fetchJson: (url, options = {}) => window.SolaraNas.requestJson(url, options),
 
-            if (!response.ok) {
-                // 如果状态码不为 200，尝试读取响应体看是否有更详细的错误
-                let errorDetail = `Request failed with status ${response.status}`;
-                try {
-                    const text = await response.text();
-                    if (text.includes("<title>")) {
-                        const titleMatch = text.match(/<title>(.*?)<\/title>/i);
-                        if (titleMatch) errorDetail = titleMatch[1].trim();
-                    }
-                } catch (e) {}
-                throw new Error(errorDetail);
-            }
-
-            const text = await response.text();
-            
-            // 检查返回的是否是 HTML（可能是 200 OK 但内容是错误页面）
-            if (text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html") || text.includes("<title>")) {
-                const titleMatch = text.match(/<title>(.*?)<\/title>/i);
-                if (titleMatch) {
-                    throw new Error(titleMatch[1].trim());
-                }
-            }
-
-            try {
-                return JSON.parse(text);
-            } catch (parseError) {
-                console.warn("JSON parse failed", parseError);
-                // 如果解析 JSON 失败，且包含标题标签，说明可能是隐藏的错误页
-                if (text.includes("<title>")) {
-                    const titleMatch = text.match(/<title>(.*?)<\/title>/i);
-                    if (titleMatch) throw new Error(titleMatch[1].trim());
-                }
-                throw new Error(`数据格式错误 (JSON 解析失败)`);
-            }
-        } catch (error) {
-            console.error("API request error:", error);
-            throw error;
-        }
-    },
-
-    search: async (keyword, source = "netease", count = 20, page = 1) => {
+    search: async (keyword, source = "all", count = 20, page = 1) => {
         const signature = API.generateSignature();
         const url = `${API.baseUrl}?types=search&source=${source}&name=${encodeURIComponent(keyword)}&count=${count}&pages=${page}&s=${signature}`;
 
@@ -876,16 +839,12 @@ const API = {
 
             if (!Array.isArray(data)) throw new Error("搜索结果格式错误");
 
-            return data.map(song => ({
-                id: song.id,
-                name: song.name,
-                artist: song.artist,
-                album: song.album,
-                pic_id: song.pic_id,
-                url_id: song.url_id,
-                lyric_id: song.lyric_id,
-                source: song.source,
-            }));
+            // Preserve duration, matchedFrom and provider lookup fields; never label a song "all".
+            return data.map(song => {
+                const normalized = sanitizeImportedSong({ ...song, source: song.source || (source !== "all" ? source : undefined) });
+                if (!normalized || (!song.source && source === "all")) throw new Error("搜索结果缺少歌曲信息或具体音源");
+                return normalized;
+            });
         } catch (error) {
             debugLog(`API错误: ${error.message}`);
             throw error;
@@ -1889,7 +1848,10 @@ function showAlbumCoverPlaceholder() {
 function setAlbumCoverImage(url) {
     const safeUrl = toAbsoluteUrl(preferHttpsUrl(url));
     state.currentArtworkUrl = safeUrl;
-    dom.albumCover.innerHTML = `<img src="${safeUrl}" alt="专辑封面">`;
+    const image = document.createElement('img');
+    image.src = safeUrl;
+    image.alt = '专辑封面';
+    dom.albumCover.replaceChildren(image);
     dom.albumCover.classList.remove("loading");
     if (typeof window.__SOLARA_UPDATE_MEDIA_METADATA === 'function') {
         window.__SOLARA_UPDATE_MEDIA_METADATA();
@@ -2409,7 +2371,8 @@ function handleTimeUpdate() {
 }
 
 function handleLoadedMetadata() {
-    const duration = dom.audioPlayer.duration || 0;
+    const duration = Number.isFinite(dom.audioPlayer.duration) ? dom.audioPlayer.duration : 0;
+    dom.progressBar.disabled = duration <= 0;
     dom.progressBar.max = duration;
     dom.durationDisplay.textContent = formatTime(duration);
     const storedTime = state.currentList === "favorite"
@@ -2426,9 +2389,9 @@ function handleLoadedMetadata() {
 }
 
 function setAudioCurrentTime(time) {
-    if (!Number.isFinite(time)) return;
-    const duration = dom.audioPlayer.duration || Number(dom.progressBar.max) || 0;
-    const clamped = duration > 0 ? Math.min(Math.max(time, 0), duration) : Math.max(time, 0);
+    const duration = dom.audioPlayer.duration;
+    const clamped = window.SolaraNas.clampSeek(time, duration);
+    if (clamped === null) return;
     try {
         dom.audioPlayer.currentTime = clamped;
     } catch (error) {
@@ -2491,7 +2454,7 @@ async function togglePlayPause() {
             });
         } catch (error) {
             console.error("恢复播放失败:", error);
-            showNotification("播放失败，请稍后重试", "error");
+            showNotification(`播放失败：${error.message}`, "error");
         }
         return;
     }
@@ -2511,19 +2474,17 @@ async function togglePlayPause() {
 
 function buildSourceMenu() {
     if (!dom.sourceMenu) return;
-    const optionsHtml = SOURCE_OPTIONS.map(option => {
-        const isActive = option.value === state.searchSource;
-        return `
-            <div class="source-option${isActive ? " active" : ""}" data-source="${option.value}" role="option" aria-selected="${isActive}">
-                <span>${option.label}</span>
-                ${isActive ? '<i class="fas fa-check" aria-hidden="true"></i>' : ""}
-            </div>
-        `;
-    }).join("");
-    dom.sourceMenu.innerHTML = optionsHtml;
-    if (state.sourceMenuOpen) {
-        scheduleSourceMenuPositionUpdate();
-    }
+    dom.sourceMenu.replaceChildren(...SOURCE_OPTIONS.map(option => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'source-option' + (option.value === state.searchSource ? ' active' : '');
+        button.dataset.source = option.value;
+        button.setAttribute('role', 'option');
+        button.setAttribute('aria-selected', String(option.value === state.searchSource));
+        button.textContent = option.label;
+        return button;
+    }));
+    if (state.sourceMenuOpen) scheduleSourceMenuPositionUpdate();
 }
 
 function updateSourceLabel() {
@@ -2960,6 +2921,7 @@ async function selectPlaybackQuality(quality) {
 async function reloadCurrentSong() {
     if (!state.currentSong) return true;
     const wasPlaying = !dom.audioPlayer.paused;
+    const reloadedSong = state.currentSong;
     const targetTime = dom.audioPlayer.currentTime || state.currentPlaybackTime || 0;
     try {
         await playSong(state.currentSong, {
@@ -2967,7 +2929,7 @@ async function reloadCurrentSong() {
             startTime: targetTime,
             preserveProgress: true,
         });
-        if (!wasPlaying) {
+        if (!wasPlaying && state.currentSong === reloadedSong) {
             dom.audioPlayer.pause();
             updatePlayPauseButton();
         }
@@ -2980,14 +2942,17 @@ async function reloadCurrentSong() {
 
 async function restoreCurrentSongState() {
     if (!state.currentSong) return;
+    const restoredSong = state.currentSong;
     try {
         await playSong(state.currentSong, {
             autoplay: false,
             startTime: state.currentPlaybackTime,
             preserveProgress: true,
         });
-        dom.audioPlayer.pause();
-        updatePlayPauseButton();
+        if (state.currentSong === restoredSong) {
+            dom.audioPlayer.pause();
+            updatePlayPauseButton();
+        }
     } catch (error) {
         console.warn("恢复音频失败:", error);
     }
@@ -3229,6 +3194,7 @@ function setupInteractions() {
 
     buildSourceMenu();
     updateSourceLabel();
+    initializeSources();
     buildQualityMenu();
     ensureQualityMenuPortal();
     initializePlaylistEventHandlers();
@@ -3264,7 +3230,9 @@ function setupInteractions() {
 
     dom.progressBar.addEventListener("input", handleProgressInput);
     dom.progressBar.addEventListener("change", handleProgressChange);
-    dom.progressBar.addEventListener("pointerup", handleProgressChange);
+    dom.progressBar.addEventListener("pointerdown", () => { state.isSeeking = !dom.progressBar.disabled; });
+    dom.progressBar.addEventListener("pointercancel", () => { state.isSeeking = false; handleTimeUpdate(); });
+    dom.progressBar.addEventListener("blur", () => { if (state.isSeeking) handleProgressChange(); });
 
     dom.volumeSlider.addEventListener("input", handleVolumeChange);
 
@@ -3899,8 +3867,9 @@ async function performSearch(isLiveSearch = false) {
     updateSourceLabel();
     buildSourceMenu();
 
-    // 如果是搜索专辑，添加后缀
-    const apiSource = state.searchType === "album" ? `${source}_album` : source;
+    await initializeSources();
+    source = normalizeSource(state.searchSource);
+    const apiSource = source;
 
     // 重置搜索状态
     if (!isLiveSearch) {
@@ -3957,7 +3926,7 @@ async function performSearch(isLiveSearch = false) {
 
     } catch (error) {
         console.error("搜索失败:", error);
-        showNotification("搜索失败，请稍后重试", "error");
+        showNotification(`搜索失败：${error.message}`, "error");
         hideSearchResults();
         debugLog(`搜索失败: ${error.message}`);
     } finally {
@@ -3994,8 +3963,7 @@ async function loadMoreResults() {
         state.searchSource = source;
         safeSetLocalStorage("searchSource", source);
 
-        // 如果是搜索专辑，添加后缀
-        const apiSource = state.searchType === "album" ? `${source}_album` : source;
+        const apiSource = source;
         const results = await API.search(state.searchKeyword, apiSource, 20, state.searchPage);
 
         if (results.length > 0) {
@@ -4013,7 +3981,7 @@ async function loadMoreResults() {
         }
     } catch (error) {
         console.error("加载更多失败:", error);
-        showNotification("加载失败，请稍后重试", "error");
+        showNotification(`加载失败：${error.message}`, "error");
         state.searchPage--; // 回退页码
     } finally {
         if (loadMoreBtn) {
@@ -4289,8 +4257,12 @@ async function batchDownloadSongs(quality = "320", isNas = false) {
     const songsToDownload = indices.map(idx => state.searchResults[idx]).filter(Boolean);
 
     if (songsToDownload.length === 0) return;
+    if (isNas) {
+        if (await queueNasSongs(songsToDownload, quality)) resetSelectedSearchResults();
+        return;
+    }
 
-    const actionText = isNas ? "下载到 NAS" : "下载";
+    const actionText = "下载";
     const qualityTextMap = {
         "128": "标准 (128k)",
         "192": "高音质 (192k)",
@@ -4307,11 +4279,7 @@ async function batchDownloadSongs(quality = "320", isNas = false) {
 
     for (const song of songsToDownload) {
         try {
-            if (isNas) {
-                await downloadSongToNas(song, quality);
-            } else {
-                await downloadSong(song, quality);
-            }
+            await downloadSong(song, quality);
             successCount++;
         } catch (error) {
             console.error(`${actionText}失败: ${song.name}`, error);
@@ -4344,8 +4312,12 @@ async function downloadCurrentPlaylist(isNas = false, quality = "320") {
         showNotification("播放列表为空", "warning");
         return;
     }
+    if (isNas) {
+        await queueNasSongs(songs, quality);
+        return;
+    }
 
-    const actionText = isNas ? "下载到 NAS" : "下载";
+    const actionText = "下载";
     const qualityTextMap = {
         "128": "标准 (128k)",
         "192": "高音质 (192k)",
@@ -4362,11 +4334,7 @@ async function downloadCurrentPlaylist(isNas = false, quality = "320") {
 
     for (const song of songs) {
         try {
-            if (isNas) {
-                await downloadSongToNas(song, quality);
-            } else {
-                await downloadSong(song, quality);
-            }
+            await downloadSong(song, quality);
             successCount++;
         } catch (error) {
             console.error(`${actionText}失败: ${song.name}`, error);
@@ -4391,8 +4359,12 @@ async function downloadFavorites(isNas = false, quality = "320") {
         showNotification("收藏列表为空", "warning");
         return;
     }
+    if (isNas) {
+        await queueNasSongs(songs, quality);
+        return;
+    }
 
-    const actionText = isNas ? "下载到 NAS" : "下载";
+    const actionText = "下载";
     const qualityTextMap = {
         "128": "标准 (128k)",
         "192": "高音质 (192k)",
@@ -4409,11 +4381,7 @@ async function downloadFavorites(isNas = false, quality = "320") {
 
     for (const song of songs) {
         try {
-            if (isNas) {
-                await downloadSongToNas(song, quality);
-            } else {
-                await downloadSong(song, quality);
-            }
+            await downloadSong(song, quality);
             successCount++;
         } catch (error) {
             console.error(`${actionText}失败: ${song.name}`, error);
@@ -4515,9 +4483,9 @@ function showDownloadErrorModal(errorSongs, actionText = "下载") {
                 <i class="fas fa-exclamation-circle"></i>
             </div>
             <div class="download-error-info">
-                <div class="download-error-name">${song.name || "未知歌曲"}</div>
-                <div class="download-error-artist">${song.artist || "未知艺术家"}</div>
-                <div class="download-error-msg">${errorMsg}</div>
+                <div class="download-error-name">${window.SolaraNas.escapeHtml(song.name || "未知歌曲")}</div>
+                <div class="download-error-artist">${window.SolaraNas.escapeHtml(song.artist || "未知艺术家")}</div>
+                <div class="download-error-msg">${window.SolaraNas.escapeHtml(errorMsg)}</div>
             </div>
         `;
         dom.downloadErrorList.appendChild(item);
@@ -4782,7 +4750,9 @@ function showQualityMenu(event, index, type, isNas = false) {
     const rect = button.getBoundingClientRect();
     menu.style.position = "fixed";
     menu.style.top = (rect.bottom + 5) + "px";
-    menu.style.left = (rect.left - 50) + "px";
+    menu.style.left = Math.max(8, Math.min(rect.left - 50, window.innerWidth - 200)) + "px";
+    menu.style.maxHeight = Math.max(100, window.innerHeight - rect.bottom - 16) + "px";
+    menu.style.overflowY = "auto";
     menu.style.zIndex = "10000";
 
     // 添加到body
@@ -4880,7 +4850,7 @@ async function playSearchResult(index) {
 
     } catch (error) {
         console.error("播放失败:", error);
-        showNotification("播放失败，请稍后重试", "error");
+        showNotification(`播放失败：${error.message}`, "error");
     }
 }
 
@@ -5203,9 +5173,9 @@ function renderPlaylist() {
             : (song.artist || "未知艺术家");
         const songKey = getSongKey(song) || `playlist-${index}`;
         return `
-        <div class="playlist-item" data-index="${index}" role="button" tabindex="0" aria-label="播放 ${song.name}" data-favorite-key="${songKey}">
-            ${song.name} - ${artistValue}
-            <button class="playlist-item-favorite action-btn favorite favorite-toggle" type="button" data-playlist-action="favorite" data-index="${index}" data-favorite-key="${songKey}" title="收藏" aria-label="收藏">
+        <div class="playlist-item" data-index="${index}" role="button" tabindex="0" aria-label="播放 ${window.SolaraNas.escapeHtml(song.name)}" data-favorite-key="${window.SolaraNas.escapeHtml(songKey)}">
+            ${window.SolaraNas.escapeHtml(song.name)} - ${window.SolaraNas.escapeHtml(artistValue)}
+            <button class="playlist-item-favorite action-btn favorite favorite-toggle" type="button" data-playlist-action="favorite" data-index="${index}" data-favorite-key="${window.SolaraNas.escapeHtml(songKey)}" title="收藏" aria-label="收藏">
                 <i class="fa-regular fa-heart"></i>
             </button>
             <button class="playlist-item-nas-download" type="button" data-playlist-action="nas-download" data-index="${index}" title="下载到 NAS">
@@ -5472,8 +5442,8 @@ function renderFavorites() {
         const isCurrent = state.currentList === "favorite" && index === state.currentFavoriteIndex;
         const songKey = getSongKey(song) || `favorite-${index}`;
         return `
-        <div class="playlist-item${isCurrent ? " current" : ""}" data-index="${index}" role="button" tabindex="0" aria-label="播放 ${song.name}" data-favorite-key="${songKey}">
-            ${song.name} - ${artistValue}
+        <div class="playlist-item${isCurrent ? " current" : ""}" data-index="${index}" role="button" tabindex="0" aria-label="播放 ${window.SolaraNas.escapeHtml(song.name)}" data-favorite-key="${window.SolaraNas.escapeHtml(songKey)}">
+            ${window.SolaraNas.escapeHtml(song.name)} - ${window.SolaraNas.escapeHtml(artistValue)}
             <button class="favorite-item-action favorite-item-action--add" type="button" data-favorite-action="add" data-index="${index}" title="添加到播放列表" aria-label="添加到播放列表">
                 <i class="fas fa-plus"></i>
             </button>
@@ -5871,7 +5841,7 @@ async function playPlaylistSong(index) {
         }
     } catch (error) {
         console.error("播放失败:", error);
-        showNotification("播放失败，请稍后重试", "error");
+        showNotification(`播放失败：${error.message}`, "error");
     }
 }
 
@@ -5888,31 +5858,46 @@ function updatePlaylistHighlight() {
 }
 
 // 修复：播放歌曲函数 - 支持统一播放列表
-function waitForAudioReady(player) {
-    if (!player) return Promise.resolve();
-    if (player.readyState >= 1) {
-        return Promise.resolve();
-    }
+function waitForAudioReady(player, signal) {
+    if (signal?.aborted) return Promise.reject(new DOMException('切歌已取消', 'AbortError'));
+    if (player.readyState >= 1) return Promise.resolve();
     return new Promise((resolve, reject) => {
         const cleanup = () => {
+            clearTimeout(timer);
             player.removeEventListener('loadedmetadata', onLoaded);
             player.removeEventListener('error', onError);
+            signal?.removeEventListener('abort', onAbort);
         };
-        const onLoaded = () => {
-            cleanup();
-            resolve();
-        };
-        const onError = () => {
-            cleanup();
-            reject(new Error('音频加载失败'));
-        };
+        const onLoaded = () => { cleanup(); resolve(); };
+        const onError = () => { cleanup(); reject(new Error('音频加载失败')); };
+        const onAbort = () => { cleanup(); reject(new DOMException('切歌已取消', 'AbortError')); };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('音频加载超时，请重试')); }, 20000);
         player.addEventListener('loadedmetadata', onLoaded, { once: true });
         player.addEventListener('error', onError, { once: true });
+        signal?.addEventListener('abort', onAbort, { once: true });
     });
 }
 
 async function playSong(song, options = {}) {
     const { autoplay = true, startTime = 0, preserveProgress = false } = options;
+    const requestId = state.playbackRequest = (state.playbackRequest || 0) + 1;
+    state.playbackController?.abort();
+    const controller = new AbortController();
+    state.playbackController = controller;
+    const isCurrent = () => requestId === state.playbackRequest && state.currentSong === song;
+    dom.audioPlayer.pause();
+    dom.audioPlayer.removeAttribute?.('src');
+    state.currentAudioUrl = null;
+    state.isSeeking = false;
+    state.pendingSeekTime = null;
+    dom.progressBar.disabled = true;
+    dom.progressBar.max = 0;
+    dom.progressBar.value = 0;
+    dom.durationDisplay.textContent = '00:00';
+    dom.currentTimeDisplay.textContent = '00:00';
+    updateProgressBarBackground(0, 0);
+    clearLyricsContent();
+    setLyricsMessage('正在加载歌词…', 'loading');
 
     window.clearTimeout(pendingPaletteTimer);
     state.audioReadyForPalette = false;
@@ -5923,12 +5908,14 @@ async function playSong(song, options = {}) {
 
     try {
         updateCurrentSongInfo(song, { loadArtwork: false });
+        loadLyrics(song);
 
         const quality = state.playbackQuality || '320';
         const audioUrl = API.getSongUrl(song, quality);
         debugLog(`获取音频URL: ${audioUrl}`);
 
-        const audioData = await API.fetchJson(audioUrl);
+        const audioData = await API.fetchJson(audioUrl, { signal: controller.signal });
+        if (!isCurrent()) return;
 
         if (!audioData || !audioData.url) {
             throw new Error('无法获取音频播放地址');
@@ -5981,15 +5968,18 @@ async function playSong(song, options = {}) {
         let usedFallbackAudio = false;
 
         for (const candidateUrl of candidateAudioUrls) {
+            if (!isCurrent()) return;
             dom.audioPlayer.src = candidateUrl;
             dom.audioPlayer.load();
 
             try {
-                await waitForAudioReady(dom.audioPlayer);
+                await waitForAudioReady(dom.audioPlayer, controller.signal);
+                if (!isCurrent()) return;
                 selectedAudioUrl = candidateUrl;
                 usedFallbackAudio = candidateUrl !== primaryAudioUrl && candidateAudioUrls.length > 1;
                 break;
             } catch (error) {
+                if (!isCurrent() || controller.signal.aborted) return;
                 lastAudioError = error;
                 console.warn('音频元数据加载异常', error);
 
@@ -6036,7 +6026,7 @@ async function playSong(song, options = {}) {
             updatePlayPauseButton();
         }
 
-        scheduleDeferredSongAssets(song, playPromise);
+        scheduleDeferredSongAssets(song, playPromise, requestId);
 
         debugLog(`开始播放: ${song.name} @${quality}`);
 
@@ -6044,39 +6034,40 @@ async function playSong(song, options = {}) {
             window.__SOLARA_UPDATE_MEDIA_METADATA();
         }
     } catch (error) {
+        if (!isCurrent() || controller.signal.aborted) return;
+        dom.progressBar.disabled = true;
         console.error('播放歌曲失败:', error);
         throw error;
     } finally {
-        savePlayerState();
+        if (isCurrent()) savePlayerState();
     }
 }
 
-function scheduleDeferredSongAssets(song, playPromise) {
+function scheduleDeferredSongAssets(song, playPromise, requestId) {
     const run = () => {
-        if (state.currentSong !== song) {
+        if (state.currentSong !== song || requestId !== state.playbackRequest) {
             return;
         }
 
         updateCurrentSongInfo(song, { loadArtwork: true });
-        loadLyrics(song);
         state.audioReadyForPalette = true;
         attemptPaletteApplication();
     };
 
     const kickoff = () => {
-        if (state.currentSong !== song) {
+        if (state.currentSong !== song || requestId !== state.playbackRequest) {
             return;
         }
 
         if (typeof window.requestAnimationFrame === "function") {
             window.requestAnimationFrame(() => {
-                if (state.currentSong !== song) {
+                if (state.currentSong !== song || requestId !== state.playbackRequest) {
                     return;
                 }
 
                 if (typeof window.requestIdleCallback === "function") {
                     window.requestIdleCallback(() => {
-                        if (state.currentSong !== song) {
+                        if (state.currentSong !== song || requestId !== state.playbackRequest) {
                             return;
                         }
                         run();
@@ -6091,7 +6082,7 @@ function scheduleDeferredSongAssets(song, playPromise) {
     };
 
     if (playPromise && typeof playPromise.finally === "function") {
-        playPromise.finally(kickoff);
+        playPromise.then(kickoff, kickoff);
     } else {
         kickoff();
     }
@@ -6258,7 +6249,7 @@ async function playOnlineSong(index) {
         updatePlayModeUI();
     } catch (error) {
         console.error("播放失败:", error);
-        showNotification("播放失败，请稍后重试", "error");
+        showNotification(`播放失败：${error.message}`, "error");
     }
 }
 
@@ -6299,14 +6290,10 @@ function pickRandomExploreGenre() {
     return EXPLORE_RADAR_GENRES[index];
 }
 
-const EXPLORE_RADAR_SOURCES = ["netease", "kuwo"];
-
 function pickRandomExploreSource() {
-    if (!Array.isArray(EXPLORE_RADAR_SOURCES) || EXPLORE_RADAR_SOURCES.length === 0) {
-        return "netease";
-    }
-    const index = Math.floor(Math.random() * EXPLORE_RADAR_SOURCES.length);
-    return EXPLORE_RADAR_SOURCES[index];
+    const source = window.SolaraNas.radarSource(SOURCE_OPTIONS);
+    if (!source) throw new Error("未配置可用的独立音源，请检查服务端音源配置");
+    return source;
 }
 
 // 探索雷达：通过代理后端随机搜歌并刷新播放列表
@@ -6336,6 +6323,7 @@ async function exploreOnlineMusic() {
     try {
         setLoadingState(true);
 
+        await initializeSources();
         const randomGenre = pickRandomExploreGenre();
         const source = pickRandomExploreSource();
         const results = await API.search(randomGenre, source, 30, 1);
@@ -6347,6 +6335,7 @@ async function exploreOnlineMusic() {
         }
 
         const normalizedSongs = results.map((song) => ({
+            ...song,
             id: song.id,
             name: song.name,
             artist: Array.isArray(song.artist) ? song.artist.join(" / ") : (song.artist || "未知艺术家"),
@@ -6385,7 +6374,7 @@ async function exploreOnlineMusic() {
 
     } catch (error) {
         console.error("探索雷达错误:", error);
-        showNotification("探索雷达获取失败，请稍后重试", "error");
+        showNotification(`探索雷达获取失败：${error.message}`, "error");
     } finally {
         setLoadingState(false);
     }
@@ -6408,8 +6397,8 @@ function showDiscoveryPreview(songs, genre) {
     listContainer.innerHTML = songs.map(song => `
         <div class="discovery-song-item">
             <div class="discovery-song-info">
-                <span class="discovery-song-name">${song.name}</span>
-                <span class="discovery-song-artist">${song.artist}</span>
+                <span class="discovery-song-name">${window.SolaraNas.escapeHtml(song.name)}</span>
+                <span class="discovery-song-artist">${window.SolaraNas.escapeHtml(song.artist)}</span>
             </div>
         </div>
     `).join("");
@@ -6465,59 +6454,51 @@ function hideDiscoveryModal() {
 
 // 修复：加载歌词
 async function loadLyrics(song) {
+    const requestId = state.lyricsRequest = (state.lyricsRequest || 0) + 1;
+    state.lyricsController?.abort();
+    const controller = new AbortController();
+    state.lyricsController = controller;
+    const isCurrent = () => state.currentSong === song && state.lyricsRequest === requestId;
     try {
-        const lyricUrl = API.getLyric(song);
-        debugLog(`获取歌词URL: ${lyricUrl}`);
-
-        const lyricData = await API.fetchJson(lyricUrl);
-
-        if (lyricData && lyricData.lyric) {
-            parseLyrics(lyricData.lyric);
-            dom.lyrics.classList.remove("empty");
-            dom.lyrics.dataset.placeholder = "default";
-            debugLog(`歌词加载成功: ${state.lyricsData.length} 行`);
-        } else {
-            setLyricsContentHtml("<div>暂无歌词</div>");
-            dom.lyrics.classList.add("empty");
-            dom.lyrics.dataset.placeholder = "message";
-            state.lyricsData = [];
-            state.currentLyricLine = -1;
-            debugLog("歌词加载失败: 无歌词数据");
-        }
+        const lyricData = await API.fetchJson(API.getLyric(song), { signal: controller.signal });
+        if (!isCurrent()) return;
+        parseLyrics(lyricData?.lyric || '');
+        if (!state.lyricsData.length) setLyricsMessage('暂无歌词，可继续听歌或切换其他音源', 'empty');
     } catch (error) {
-        console.error("加载歌词失败:", error);
-        setLyricsContentHtml("<div>歌词加载失败</div>");
-        dom.lyrics.classList.add("empty");
-        dom.lyrics.dataset.placeholder = "message";
-        state.lyricsData = [];
-        state.currentLyricLine = -1;
-        debugLog(`歌词加载失败: ${error}`);
+        if (!isCurrent() || controller.signal.aborted) return;
+        setLyricsMessage(`歌词加载失败：${error.message}`, 'error');
     }
 }
 
 // 修复：解析歌词
 function parseLyrics(lyricText) {
-    const lines = lyricText.split('\n');
-    const lyrics = [];
+    state.lyricsData = window.SolaraNas.parseLrc(lyricText);
+    state.currentLyricLine = -1;
+    if (state.lyricsData.length) {
+        dom.lyrics.classList.remove('empty');
+        dom.lyrics.dataset.placeholder = 'default';
+        dom.container.classList.remove('lyrics-unavailable');
+        const status = document.getElementById('lyricsStatus');
+        if (status) status.textContent = '同步歌词';
+        displayLyrics();
+    }
+}
 
-    lines.forEach(line => {
-        const match = line.match(/\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/);
-        if (match) {
-            const minutes = parseInt(match[1]);
-            const seconds = parseInt(match[2]);
-            const milliseconds = parseInt(match[3].padEnd(3, '0'));
-            const time = minutes * 60 + seconds + milliseconds / 1000;
-            const text = match[4].trim();
-
-            if (text) {
-                lyrics.push({ time, text });
-            }
-        }
-    });
-
-    state.lyricsData = lyrics.sort((a, b) => a.time - b.time);
-    displayLyrics();
-    debugLog(`解析歌词完成: ${state.lyricsData.length} 行`);
+function setLyricsMessage(message, kind = 'empty') {
+    state.lyricsData = [];
+    state.currentLyricLine = -1;
+    for (const target of [dom.lyricsContent, dom.mobileInlineLyricsContent]) {
+        if (!target) continue;
+        const line = document.createElement('div');
+        line.textContent = message;
+        target.replaceChildren(line);
+    }
+    dom.lyrics.classList.add('empty');
+    dom.lyrics.dataset.placeholder = 'message';
+    dom.lyrics.dataset.state = kind;
+    dom.container.classList.add('lyrics-unavailable');
+    const status = document.getElementById('lyricsStatus');
+    if (status) status.textContent = message;
 }
 
 function setLyricsContentHtml(html) {
@@ -6530,6 +6511,9 @@ function setLyricsContentHtml(html) {
 }
 
 function clearLyricsContent() {
+    state.lyricsRequest = (state.lyricsRequest || 0) + 1;
+    state.lyricsController?.abort();
+    dom.container.classList.add('lyrics-unavailable');
     setLyricsContentHtml("");
     state.lyricsData = [];
     state.currentLyricLine = -1;
@@ -6560,16 +6544,19 @@ function clearLyricsIfLibraryEmpty() {
 
 // 修复：显示歌词
 function displayLyrics() {
-    const lyricsHtml = state.lyricsData.map((lyric, index) =>
-        `<div data-time="${lyric.time}" data-index="${index}">${lyric.text}</div>`
-    ).join("");
-    setLyricsContentHtml(lyricsHtml);
-    if (dom.lyrics) {
-        dom.lyrics.dataset.placeholder = "default";
+    for (const target of [dom.lyricsContent, dom.mobileInlineLyricsContent]) {
+        if (!target) continue;
+        const lines = state.lyricsData.map((lyric, index) => {
+            const line = document.createElement('div');
+            line.dataset.time = String(lyric.time);
+            line.dataset.index = String(index);
+            line.textContent = lyric.text;
+            return line;
+        });
+        target.replaceChildren(...lines);
     }
-    if (state.isMobileInlineLyricsOpen) {
-        syncLyrics();
-    }
+    dom.lyrics.dataset.placeholder = 'default';
+    if (state.isMobileInlineLyricsOpen) syncLyrics();
 }
 
 // 修复：同步歌词
@@ -6740,55 +6727,19 @@ async function downloadSong(song, quality = "320") {
     }
 }
 
-async function downloadSongToNas(song, quality = "320") {
+async function queueNasSongs(songs, quality = "320") {
     try {
-        showNotification("正在推送下载到 NAS...");
-
-        const audioUrl = API.getSongUrl(song, quality);
-        const audioData = await API.fetchJson(audioUrl);
-
-        if (!audioData || !audioData.url) {
-            throw new Error("无法获取音频地址");
-        }
-
-        const preferredExtension = quality === "999" ? "flac" : quality === "740" ? "ape" : "mp3";
-        const fileExtension = (() => {
-            try {
-                const url = new URL(audioData.url);
-                const pathname = url.pathname || "";
-                const match = pathname.match(/\.([a-z0-9]+)$/i);
-                if (match) return match[1];
-            } catch (e) {}
-            return preferredExtension;
-        })();
-
-        const filename = `${song.name} - ${Array.isArray(song.artist) ? song.artist.join(", ") : song.artist}.${fileExtension}`;
-        const picUrl = API.getPicUrl(song);
-
-        const response = await fetch('/api/nas-download', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                url: audioData.url,
-                filename: filename,
-                song: song,
-                picUrl: picUrl
-            })
-        });
-
-        const result = await response.json();
-        if (result.success) {
-            showNotification("已成功推送至 NAS 下载队列", "success");
-        } else {
-            throw new Error(result.error || "NAS 下载失败");
-        }
+        await window.SolaraDownloads.enqueue(songs.map(song => sanitizeImportedSong(song)), quality);
+        showNotification(`已提交 ${songs.length} 首歌曲到 NAS 队列，关闭页面不影响已接收任务`, "success");
+        return true;
     } catch (error) {
-        console.error("NAS 下载失败:", error);
-        showNotification("推送至 NAS 失败，请检查服务器连接", "error");
-        throw error; // 重新抛出错误，以便调用者（如批量下载）能捕获失败
+        showNotification(`提交 NAS 下载失败：${error.message}`, "error");
+        return false;
     }
+}
+
+async function downloadSongToNas(song, quality = "320") {
+    return queueNasSongs([song], quality);
 }
 
 // 修复：移动端视图切换
