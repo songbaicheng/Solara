@@ -255,7 +255,12 @@
         refreshButton.addEventListener('click', refresh);
         document.getElementById('downloadsClose').addEventListener('click', () => panel.close());
         panel.addEventListener('click', event => { if (event.target === panel) panel.close(); });
-        panel.addEventListener('close', () => clearTimeout(timer));
+        panel.addEventListener('close', () => {
+            ++epoch;
+            clearTimeout(timer);
+            refreshing = false;
+            refreshButton.disabled = submitting;
+        });
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) clearTimeout(timer);
             else if (panel.open && !refreshing && !submitting) refresh();

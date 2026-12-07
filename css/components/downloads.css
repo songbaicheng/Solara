@@ -1,0 +1,43 @@
+/* Download dialogs share Solara's settings glass material and buttons. */
+.solara-download-dialog {
+    width: min(480px, calc(100% - 32px));
+    max-height: 85dvh;
+    box-sizing: border-box;
+    padding: 0;
+    margin: auto;
+    border: 1px solid var(--apple-glass-border);
+    border-top-color: var(--apple-glass-border-top);
+    border-radius: 22px;
+    color: var(--text-color);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(36px) saturate(190%);
+    -webkit-backdrop-filter: blur(36px) saturate(190%);
+    box-shadow: var(--container-shadow);
+    overflow: auto;
+    font-family: var(--font-main);
+}
+.dark-mode .solara-download-dialog { background: rgba(30, 34, 42, 0.96); color-scheme: dark; }
+.solara-download-dialog::backdrop { background: rgba(0, 0, 0, 0.38); backdrop-filter: blur(12px); }
+.solara-download-dialog .modal-body { overflow-wrap: anywhere; }
+.solara-download-dialog select {
+    display: block;
+    width: 100%;
+    margin: 8px 0 14px;
+    padding: 10px 12px;
+    font: inherit;
+    color: inherit;
+    background: var(--component-bg);
+    border: 1px solid var(--apple-glass-border);
+    border-radius: 10px;
+}
+.solara-download-dialog .download-dialog-actions { gap: 8px; flex-wrap: wrap; }
+.solara-download-dialog .download-dialog-actions button { flex: 1 1 auto; width: auto; padding: 10px 14px; white-space: nowrap; }
+.solara-download-dialog button:disabled { opacity: .55; cursor: wait; }
+#downloadsList { margin: 0; padding: 0; list-style: none; max-height: 48dvh; overflow-y: auto; }
+#downloadsList .download-job { padding: 12px 0; border-bottom: 1px solid var(--apple-glass-border); }
+#downloadsList .download-job__heading { display: flex; justify-content: space-between; gap: 12px; }
+#downloadsList .download-job__status { flex-shrink: 0; }
+#downloadsList .download-job__meta, #downloadsList .download-job__filename, #downloadsList .download-job__progress { font-size: 12px; color: var(--text-secondary-color); margin-top: 5px; }
+#downloadsList progress { width: 100%; accent-color: var(--primary-color); }
+#downloadsList .download-job__error, #downloadsMessage.is-error { color: var(--warning-color); }
+#downloadsList button { margin-top: 6px; color: inherit; background: var(--component-bg); border: 1px solid var(--apple-glass-border); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
