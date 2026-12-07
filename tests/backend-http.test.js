@@ -76,7 +76,7 @@ test('rejects cross-origin mutations and exposes only specific public assets', (
   for (const pathname of ['/server.js', '/solara.db', '/.env', '/package.json', '/lib/palette.js', '/downloads/a.mp3']) {
     assert.equal(staticAssets.has(pathname), false);
   }
-  for (const pathname of ['/', '/index.html', '/js/index.js', '/js/nas-workbench.js', '/css/style.css', '/Preview.gif']) {
+  for (const pathname of ['/', '/index.html', '/js/index.js', '/js/nas-workbench.js', '/css/style.css', '/css/nas-workbench.css', '/Preview.gif']) {
     assert.equal(staticAssets.has(pathname), true);
   }
 });
