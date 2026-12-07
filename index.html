@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Solara NAS</title>
+    <title>Solara</title>
     <meta name="apple-mobile-web-app-title" content="Solara">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
@@ -105,7 +105,7 @@
         <div class="background-stage__layer background-stage__layer--base" id="backgroundBaseLayer"></div>
         <div class="background-stage__layer background-stage__layer--transition" id="backgroundTransitionLayer"></div>
     </div>
-    <div class="container lyrics-unavailable" id="mainContainer">
+    <div class="container" id="mainContainer">
         <div class="mobile-toolbar" id="mobileToolbar" role="toolbar">
             <button class="mobile-toolbar__button" id="mobileExploreButton" type="button" aria-label="探索雷达">
                 <i class="fas fa-satellite-dish" aria-hidden="true"></i>
@@ -196,40 +196,14 @@
                             class="import-selected-btn"
                             type="button"
                             disabled
-                            aria-haspopup="menu"
-                            aria-expanded="false"
+                            aria-haspopup="dialog"
+                            aria-controls="downloadChooser"
+                            data-download-list="search"
                         >
                             <i class="fas fa-download" aria-hidden="true"></i>
                             <span class="import-selected-label">下载已选</span>
                             <span id="downloadSelectedCount" class="import-selected-count" aria-hidden="true"></span>
-                            <i class="fas fa-caret-down import-dropdown-caret" aria-hidden="true"></i>
                         </button>
-                        <div class="import-dropdown-menu" id="downloadSelectedMenu" role="menu" hidden>
-                            <div class="import-dropdown-item-with-submenu">
-                                <button id="batchDownload" class="import-dropdown-item" type="button" role="menuitem">
-                                    批量下载
-                                    <i class="fas fa-chevron-right submenu-icon"></i>
-                                </button>
-                                <div class="import-submenu" role="menu">
-                                    <button class="import-submenu-item" type="button" data-quality="128" data-nas="false">标准音质 (128k)</button>
-                                    <button class="import-submenu-item" type="button" data-quality="192" data-nas="false">高音质 (192k)</button>
-                                    <button class="import-submenu-item" type="button" data-quality="320" data-nas="false">超高音质 (320k)</button>
-                                    <button class="import-submenu-item" type="button" data-quality="999" data-nas="false">无损音质</button>
-                                </div>
-                            </div>
-                            <div class="import-dropdown-item-with-submenu">
-                                <button id="batchDownloadNas" class="import-dropdown-item" type="button" role="menuitem">
-                                    批量下载到NAS
-                                    <i class="fas fa-chevron-right submenu-icon"></i>
-                                </button>
-                                <div class="import-submenu" role="menu">
-                                    <button class="import-submenu-item" type="button" data-quality="128" data-nas="true">标准音质 (128k)</button>
-                                    <button class="import-submenu-item" type="button" data-quality="192" data-nas="true">高音质 (192k)</button>
-                                    <button class="import-submenu-item" type="button" data-quality="320" data-nas="true">超高音质 (320k)</button>
-                                    <button class="import-submenu-item" type="button" data-quality="999" data-nas="true">无损音质</button>
-                                </div>
-                            </div>
-                        </div>
                     </div>
                 </div>
                 <div id="searchResultsList" class="search-results-list"></div>
@@ -270,8 +244,6 @@
                         </button>
                     </div>
                     <div class="current-song-artist" id="currentSongArtist">未知艺术家</div>
-                    <div class="lyrics-status-row"><span id="lyricsStatus" role="status">选择歌曲后加载歌词</span><button id="lyricsToggle" type="button" aria-pressed="false" aria-controls="lyrics">歌词</button></div>
-                    <small class="nas-version">Solara NAS</small>
                     <button class="mobile-quality-chip" id="mobileQualityToggle" type="button" aria-haspopup="menu" aria-expanded="false">
                         <span id="mobileQualityLabel">极高音质</span>
                         <i class="fas fa-chevron-down" aria-hidden="true"></i>
@@ -313,17 +285,12 @@
                                     type="button"
                                     aria-label="下载播放列表"
                                     title="下载播放列表"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="playlist"
                                 >
                                     <i class="fas fa-download" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="mobileDownloadPlaylistMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="128" data-nas="false">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="192" data-nas="false">高音质 (192k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="320" data-nas="false">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="999" data-nas="false">无损音质</button>
-                                </div>
                             </div>
                             <div class="import-dropdown">
                                 <button
@@ -332,17 +299,13 @@
                                     type="button"
                                     aria-label="下载播放列表到NAS"
                                     title="下载播放列表到NAS"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="playlist"
+                                    data-download-nas
                                 >
                                     <i class="fas fa-server" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="mobileDownloadPlaylistNasMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="128" data-nas="true">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="192" data-nas="true">高音质 (192k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="320" data-nas="true">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="999" data-nas="true">无损音质</button>
-                                </div>
                             </div>
                             <button
                                 id="mobileImportPlaylistBtn"
@@ -394,17 +357,12 @@
                                     type="button"
                                     aria-label="下载收藏列表"
                                     title="下载收藏列表"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="favorites"
                                 >
                                     <i class="fas fa-download" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="mobileDownloadFavoritesMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="128" data-nas="false">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="192" data-nas="false">高音质 (192k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="320" data-nas="false">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="999" data-nas="false">无损音质</button>
-                                </div>
                             </div>
                             <div class="import-dropdown">
                                 <button
@@ -413,17 +371,13 @@
                                     type="button"
                                     aria-label="下载收藏列表到NAS"
                                     title="下载收藏列表到NAS"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="favorites"
+                                    data-download-nas
                                 >
                                     <i class="fas fa-server" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="mobileDownloadFavoritesNasMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="128" data-nas="true">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="192" data-nas="true">高音质 (192k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="320" data-nas="true">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="999" data-nas="true">无损音质</button>
-                                </div>
                             </div>
                             <button
                                 id="mobileImportFavoritesBtn"
@@ -496,17 +450,12 @@
                                     type="button"
                                     title="下载播放列表"
                                     aria-label="下载播放列表"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="playlist"
                                 >
                                     <i class="fas fa-download" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="downloadPlaylistMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="128" data-nas="false">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="192" data-nas="false">高音质 (192k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="320" data-nas="false">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="999" data-nas="false">无损音质</button>
-                                </div>
                             </div>
                             <div class="import-dropdown">
                                 <button
@@ -515,17 +464,13 @@
                                     type="button"
                                     title="下载播放列表到NAS"
                                     aria-label="下载播放列表到NAS"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="playlist"
+                                    data-download-nas
                                 >
                                     <i class="fas fa-server" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="downloadPlaylistNasMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="128" data-nas="true">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="192" data-nas="true">高音质 (192k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="320" data-nas="true">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item playlist-download-item" type="button" data-quality="999" data-nas="true">无损音质</button>
-                                </div>
                             </div>
                             <button
                                 class="playlist-action-btn playlist-action-btn--import"
@@ -605,17 +550,12 @@
                                     type="button"
                                     title="下载收藏列表"
                                     aria-label="下载收藏列表"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="favorites"
                                 >
                                     <i class="fas fa-download" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="downloadFavoritesMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="128" data-nas="false">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="192" data-nas="false">高音质 (192k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="320" data-nas="false">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="999" data-nas="false">无损音质</button>
-                                </div>
                             </div>
                             <div class="import-dropdown">
                                 <button
@@ -624,17 +564,13 @@
                                     type="button"
                                     title="下载收藏列表到NAS"
                                     aria-label="下载收藏列表到NAS"
-                                    aria-haspopup="menu"
-                                    aria-expanded="false"
+                                    aria-haspopup="dialog"
+                                    aria-controls="downloadChooser"
+                                    data-download-list="favorites"
+                                    data-download-nas
                                 >
                                     <i class="fas fa-server" aria-hidden="true"></i>
                                 </button>
-                                <div class="import-dropdown-menu" id="downloadFavoritesNasMenu" role="menu" hidden>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="128" data-nas="true">标准音质 (128k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="192" data-nas="true">高音质 (192k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="320" data-nas="true">超高音质 (320k)</button>
-                                    <button class="import-dropdown-item favorites-download-item" type="button" data-quality="999" data-nas="true">无损音质</button>
-                                </div>
                             </div>
                             <button
                                 class="playlist-action-btn"
@@ -716,6 +652,29 @@
 
     <div class="mobile-overlay-scrim" id="mobileOverlayScrim"></div>
 
+    <dialog id="downloadChooser" class="nas-downloads-panel download-chooser" aria-labelledby="downloadChooserTitle" aria-describedby="downloadChooserSummary">
+        <form id="downloadChooserForm" method="dialog">
+            <div class="nas-downloads-header">
+                <h2 id="downloadChooserTitle">下载音乐</h2>
+                <button id="downloadChooserCancel" type="button">取消</button>
+            </div>
+            <p id="downloadChooserSummary"></p>
+            <div class="download-chooser__quality">
+                <label for="downloadChooserQuality">音质</label>
+                <select id="downloadChooserQuality" autofocus>
+                    <option value="128">标准音质 (128k)</option>
+                    <option value="192">高音质 (192k)</option>
+                    <option value="320" selected>超高音质 (320k)</option>
+                    <option value="999">无损音质</option>
+                </select>
+            </div>
+            <div class="download-chooser__destinations" role="group" aria-label="下载位置">
+                <button type="submit" value="local">直接下载（本机）</button>
+                <button id="downloadChooserNas" type="submit" value="nas">下载到 NAS</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="downloadsPanel" class="nas-downloads-panel" aria-labelledby="downloadsTitle" aria-describedby="downloadsHelp">
         <div class="nas-downloads-header">
             <h2 id="downloadsTitle">NAS 下载任务</h2>
@@ -729,13 +688,12 @@
         </div>
         <p id="downloadsSummary"></p>
         <ol id="downloadsList" class="nas-downloads-list" aria-label="下载历史与队列"></ol>
-        <footer class="nas-version">Solara NAS</footer>
     </dialog>
 
     <audio id="audioPlayer" preload="metadata" playsinline></audio>
 
 <!-- 通知容器 -->
-<div id="notification" class="notification"></div>
+<div id="notification" class="notification" role="status"></div>
 
 <!-- 调试信息容器 -->
 <div id="debugInfo" class="debug-info"></div>

@@ -197,7 +197,7 @@
         }
         function schedule() {
             clearTimeout(timer);
-            if (panel.open && !document.hidden) timer = setTimeout(refresh, 3000);
+            if (panel.open && !document.hidden && !submitting) timer = setTimeout(refresh, 3000);
         }
         async function refresh() {
             const requestEpoch = ++epoch;
@@ -221,14 +221,15 @@
         }
         function open() {
             if (!panel.open) panel.showModal();
-            if (!refreshing) refresh();
+            if (!refreshing && !submitting) refresh();
         }
         window.SolaraDownloads = {
             open, refresh,
             async enqueue(songs, quality = '320') {
-                open();
                 if (submitting) throw new Error('正在提交上一批任务，请稍候');
                 submitting = true;
+                clearTimeout(timer);
+                refreshButton.disabled = true;
                 ++epoch; // Invalidate a list snapshot started before this submission.
                 setMessage('正在提交到 NAS 服务端…');
                 try {
@@ -237,7 +238,7 @@
                     jobs = [...accepted, ...jobs.filter(job => !ids.has(job.id))];
                     render();
                     setMessage(`服务端已接收 ${accepted.length} 项任务，关闭页面后仍会继续下载`);
-                    await refresh();
+                    if (panel.open) await refresh();
                     return accepted;
                 } catch (error) {
                     setMessage(`提交失败：${error.message}。若请求超时，请先刷新队列确认是否已接收，避免重复提交。`, true);
@@ -257,13 +258,7 @@
         panel.addEventListener('close', () => clearTimeout(timer));
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) clearTimeout(timer);
-            else if (panel.open) refresh();
-        });
-        const lyricsToggle = document.getElementById('lyricsToggle');
-        lyricsToggle?.addEventListener('click', () => {
-            const expanded = document.getElementById('mainContainer').classList.toggle('lyrics-forced-open');
-            lyricsToggle.setAttribute('aria-pressed', String(expanded));
-            if (window.__SOLARA_IS_MOBILE && typeof window.toggleMobileInlineLyrics === 'function') window.toggleMobileInlineLyrics();
+            else if (panel.open && !refreshing && !submitting) refresh();
         });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });

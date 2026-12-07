@@ -50,19 +50,17 @@ test('late audio URL cannot replace latest track or resume it', async () => {
     assert.equal(state.currentSong.id, 2);
 });
 
-test('selected NAS batch submits once without client-side song URL resolution', async () => {
+test('NAS queue adapter submits the normalized mixed-source batch in one call', async () => {
     const calls = [];
-    const songs = [{ id: 1, source: 'netease' }, { id: 2, source: 'joox' }];
+    const songs = [{ id: 1, name: '一', source: 'netease' }, { id: 2, name: '二', platform: 'joox' }];
     const context = vm.createContext({
-        state: { selectedSearchResults: new Set([0, 1]), searchResults: songs },
         window: { SolaraDownloads: { enqueue: async (...args) => { calls.push(args); } } },
-        ensureSelectedSearchResultsSet() {}, resetSelectedSearchResults() {},
-        queueNasSongs: async (...args) => { calls.push(args); return true; },
-        showNotification() {}, console, setTimeout,
-        downloadSongToNas: async song => { calls.push([song]); }
+        resolveSongId: song => song.id, normalizeArtistValue: value => value,
+        showNotification() {}
     });
-    vm.runInContext(section('async function batchDownloadSongs(', '/**\n * 下载当前播放列表'), context);
-    await context.batchDownloadSongs('320', true);
+    vm.runInContext(section('function sanitizeImportedSong(', 'function extractPlaylistItems('), context);
+    vm.runInContext(section('async function queueNasSongs(', '// 修复：移动端视图切换'), context);
+    assert.equal(await context.queueNasSongs(songs, '320'), true);
     assert.equal(calls.length, 1);
-    assert.equal(JSON.stringify(calls[0]), JSON.stringify([songs, '320']));
+    assert.deepEqual(JSON.parse(JSON.stringify(calls[0])), [[songs[0], { ...songs[1], source: 'joox' }], '320']);
 });

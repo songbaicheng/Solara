@@ -37,34 +37,21 @@ const dom = {
     importSelectedCount: document.getElementById("importSelectedCount"),
     importSelectedMenu: document.getElementById("importSelectedMenu"),
     downloadSelectedBtn: document.getElementById("downloadSelectedBtn"),
+    downloadChooser: document.getElementById("downloadChooser"),
+    downloadChooserForm: document.getElementById("downloadChooserForm"),
+    downloadChooserSummary: document.getElementById("downloadChooserSummary"),
+    downloadChooserQuality: document.getElementById("downloadChooserQuality"),
+    downloadChooserNas: document.getElementById("downloadChooserNas"),
+    downloadChooserCancel: document.getElementById("downloadChooserCancel"),
     downloadSelectedCount: document.getElementById("downloadSelectedCount"),
-    downloadSelectedMenu: document.getElementById("downloadSelectedMenu"),
-    batchDownload: document.getElementById("batchDownload"),
-    batchDownloadNas: document.getElementById("batchDownloadNas"),
     selectAllBtn: document.getElementById("selectAllBtn"),
     importToPlaylist: document.getElementById("importToPlaylist"),
     importToFavorites: document.getElementById("importToFavorites"),
     importPlaylistBtn: document.getElementById("importPlaylistBtn"),
-    downloadPlaylistBtn: document.getElementById("downloadPlaylistBtn"),
-    downloadPlaylistMenu: document.getElementById("downloadPlaylistMenu"),
-    downloadPlaylistNasBtn: document.getElementById("downloadPlaylistNasBtn"),
-    downloadPlaylistNasMenu: document.getElementById("downloadPlaylistNasMenu"),
-    downloadFavoritesBtn: document.getElementById("downloadFavoritesBtn"),
-    downloadFavoritesMenu: document.getElementById("downloadFavoritesMenu"),
-    downloadFavoritesNasBtn: document.getElementById("downloadFavoritesNasBtn"),
-    downloadFavoritesNasMenu: document.getElementById("downloadFavoritesNasMenu"),
     exportPlaylistBtn: document.getElementById("exportPlaylistBtn"),
     importPlaylistInput: document.getElementById("importPlaylistInput"),
     clearPlaylistBtn: document.getElementById("clearPlaylistBtn"),
     mobileImportPlaylistBtn: document.getElementById("mobileImportPlaylistBtn"),
-    mobileDownloadPlaylistBtn: document.getElementById("mobileDownloadPlaylistBtn"),
-    mobileDownloadPlaylistMenu: document.getElementById("mobileDownloadPlaylistMenu"),
-    mobileDownloadPlaylistNasBtn: document.getElementById("mobileDownloadPlaylistNasBtn"),
-    mobileDownloadPlaylistNasMenu: document.getElementById("mobileDownloadPlaylistNasMenu"),
-    mobileDownloadFavoritesBtn: document.getElementById("mobileDownloadFavoritesBtn"),
-    mobileDownloadFavoritesMenu: document.getElementById("mobileDownloadFavoritesMenu"),
-    mobileDownloadFavoritesNasBtn: document.getElementById("mobileDownloadFavoritesNasBtn"),
-    mobileDownloadFavoritesNasMenu: document.getElementById("mobileDownloadFavoritesNasMenu"),
     mobileExportPlaylistBtn: document.getElementById("mobileExportPlaylistBtn"),
     playModeBtn: document.getElementById("playModeBtn"),
     playPauseBtn: document.getElementById("playPauseBtn"),
@@ -975,7 +962,6 @@ const state = {
 };
 
 let importSelectedMenuOutsideHandler = null;
-let downloadSelectedMenuOutsideHandler = null;
 
 if (state.currentList === "favorite" && (!Array.isArray(state.favoriteSongs) || state.favoriteSongs.length === 0)) {
     state.currentList = "playlist";
@@ -3008,14 +2994,10 @@ function setupInteractions() {
                 if (song) {
                     toggleFavorite(song);
                 }
-            } else if (action === "download") {
+            } else if (action === "download" || action === "nas-download") {
                 event.preventDefault();
                 event.stopPropagation();
-                showQualityMenu(event, index, "playlist");
-            } else if (action === "nas-download") {
-                event.preventDefault();
-                event.stopPropagation();
-                showQualityMenu(event, index, "playlist", true);
+                openDownloadChooser([state.playlistSongs[index]], { preferNas: action === "nas-download" });
             }
         };
 
@@ -3098,14 +3080,10 @@ function setupInteractions() {
                 } else {
                     showNotification("播放列表已包含该歌曲", "warning");
                 }
-            } else if (action === "download") {
+            } else if (action === "download" || action === "nas-download") {
                 event.preventDefault();
                 event.stopPropagation();
-                showQualityMenu(event, index, "favorites");
-            } else if (action === "nas-download") {
-                event.preventDefault();
-                event.stopPropagation();
-                showQualityMenu(event, index, "favorites", true);
+                openDownloadChooser([state.favoriteSongs[index]], { preferNas: action === "nas-download" });
             } else if (action === "remove") {
                 event.preventDefault();
                 event.stopPropagation();
@@ -3289,45 +3267,6 @@ function setupInteractions() {
         dom.exportPlaylistBtn.addEventListener("click", exportPlaylist);
     }
 
-    if (dom.downloadPlaylistBtn) {
-        dom.downloadPlaylistBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.downloadPlaylistMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.downloadPlaylistMenu.hidden = false;
-                dom.downloadPlaylistBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    if (dom.downloadPlaylistNasBtn) {
-        dom.downloadPlaylistNasBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.downloadPlaylistNasMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.downloadPlaylistNasMenu.hidden = false;
-                dom.downloadPlaylistNasBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    // 播放列表音质选择项点击事件
-    document.querySelectorAll(".playlist-download-item").forEach(item => {
-        item.addEventListener("click", (e) => {
-            const quality = e.target.dataset.quality;
-            const isNas = e.target.dataset.nas === "true";
-            downloadCurrentPlaylist(isNas, quality);
-            hideAllPlaylistDownloadMenus();
-        });
-    });
-
-    // 点击外部关闭播放列表下载菜单
-    document.addEventListener("click", () => {
-        hideAllPlaylistDownloadMenus();
-    });
-
     if (dom.mobileImportPlaylistBtn && dom.importPlaylistInput) {
         dom.mobileImportPlaylistBtn.addEventListener("click", () => {
             dom.importPlaylistInput.value = "";
@@ -3337,30 +3276,6 @@ function setupInteractions() {
 
     if (dom.mobileExportPlaylistBtn) {
         dom.mobileExportPlaylistBtn.addEventListener("click", exportPlaylist);
-    }
-
-    if (dom.mobileDownloadPlaylistBtn) {
-        dom.mobileDownloadPlaylistBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.mobileDownloadPlaylistMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.mobileDownloadPlaylistMenu.hidden = false;
-                dom.mobileDownloadPlaylistBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    if (dom.mobileDownloadPlaylistNasBtn) {
-        dom.mobileDownloadPlaylistNasBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.mobileDownloadPlaylistNasMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.mobileDownloadPlaylistNasMenu.hidden = false;
-                dom.mobileDownloadPlaylistNasBtn.setAttribute("aria-expanded", "true");
-            }
-        });
     }
 
     if (dom.addAllFavoritesBtn) {
@@ -3382,64 +3297,6 @@ function setupInteractions() {
     if (dom.clearFavoritesBtn) {
         dom.clearFavoritesBtn.addEventListener("click", clearFavorites);
     }
-
-    if (dom.downloadFavoritesBtn) {
-        dom.downloadFavoritesBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.downloadFavoritesMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.downloadFavoritesMenu.hidden = false;
-                dom.downloadFavoritesBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    if (dom.downloadFavoritesNasBtn) {
-        dom.downloadFavoritesNasBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.downloadFavoritesNasMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.downloadFavoritesNasMenu.hidden = false;
-                dom.downloadFavoritesNasBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    if (dom.mobileDownloadFavoritesBtn) {
-        dom.mobileDownloadFavoritesBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.mobileDownloadFavoritesMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.mobileDownloadFavoritesMenu.hidden = false;
-                dom.mobileDownloadFavoritesBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    if (dom.mobileDownloadFavoritesNasBtn) {
-        dom.mobileDownloadFavoritesNasBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const isVisible = !dom.mobileDownloadFavoritesNasMenu.hidden;
-            hideAllPlaylistDownloadMenus();
-            if (!isVisible) {
-                dom.mobileDownloadFavoritesNasMenu.hidden = false;
-                dom.mobileDownloadFavoritesNasBtn.setAttribute("aria-expanded", "true");
-            }
-        });
-    }
-
-    // 收藏列表音质选择项点击事件
-    document.querySelectorAll(".favorites-download-item").forEach(item => {
-        item.addEventListener("click", (e) => {
-            const quality = e.target.dataset.quality;
-            const isNas = e.target.dataset.nas === "true";
-            downloadFavorites(isNas, quality);
-            hideAllPlaylistDownloadMenus();
-        });
-    });
 
     if (dom.mobileAddAllFavoritesBtn) {
         dom.mobileAddAllFavoritesBtn.addEventListener("click", addAllFavoritesToPlaylist);
@@ -3521,49 +3378,7 @@ function setupInteractions() {
         });
     }
 
-    if (dom.downloadSelectedBtn) {
-        dom.downloadSelectedBtn.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (dom.downloadSelectedBtn.disabled) {
-                return;
-            }
-            const isOpen = dom.downloadSelectedMenu && !dom.downloadSelectedMenu.hasAttribute("hidden");
-            if (isOpen) {
-                closeDownloadSelectedMenu();
-            } else {
-                openDownloadSelectedMenu();
-            }
-        });
-    }
-
-    if (dom.downloadSelectedMenu) {
-        dom.downloadSelectedMenu.addEventListener("click", (event) => {
-            const submenuItem = event.target.closest(".import-submenu-item");
-            if (submenuItem) {
-                event.preventDefault();
-                event.stopPropagation();
-                const quality = submenuItem.dataset.quality;
-                const isNas = submenuItem.dataset.nas === "true";
-                closeDownloadSelectedMenu();
-                batchDownloadSongs(quality, isNas);
-            }
-        });
-    }
-
-    if (dom.batchDownload) {
-        dom.batchDownload.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-        });
-    }
-
-    if (dom.batchDownloadNas) {
-        dom.batchDownloadNas.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-        });
-    }
+    initializeDownloadChooser();
 
     if (dom.showPlaylistBtn) {
         dom.showPlaylistBtn.addEventListener("click", () => {
@@ -3621,16 +3436,17 @@ function setupInteractions() {
     // 修复：点击搜索区域外部时隐藏搜索结果
     document.addEventListener("click", (e) => {
         const searchArea = document.querySelector(".search-area");
-        const isDynamicMenu = e.target.closest(".dynamic-quality-menu") || e.target.closest(".nas-quality-menu");
+        const isDownloadDialog = e.target.closest("#downloadChooser, #downloadsPanel");
         const isDownloadLink = e.target.tagName === "A" && e.target.hasAttribute("download");
         
-        if (searchArea && !searchArea.contains(e.target) && !isDynamicMenu && !isDownloadLink && state.isSearchMode) {
+        if (searchArea && !searchArea.contains(e.target) && !isDownloadDialog && !isDownloadLink && state.isSearchMode) {
             debugLog("点击搜索区域外部，隐藏搜索结果");
             hideSearchResults();
         }
     });
 
     document.addEventListener("keydown", (e) => {
+        if (dom.downloadChooser.open || document.getElementById("downloadsPanel").open) return;
         if (e.key === "Escape" && state.sourceMenuOpen) {
             closeSourceMenu();
         }
@@ -3641,16 +3457,6 @@ function setupInteractions() {
 
     // 搜索结果相关事件处理 - 修复加载更多按钮点击问题
     document.addEventListener("click", (e) => {
-        const qualityMenus = document.querySelectorAll(".quality-menu");
-        qualityMenus.forEach(menu => {
-            if (!menu.contains(e.target) &&
-                !e.target.closest(".playlist-item-download")) {
-                menu.classList.remove("show");
-                const parentItem = menu.closest(".search-result-item");
-                if (parentItem) parentItem.classList.remove("menu-active");
-            }
-        });
-
         if (state.qualityMenuOpen &&
             dom.playerQualityMenu &&
             !dom.playerQualityMenu.contains(e.target)) {
@@ -4052,33 +3858,14 @@ function createSearchResultItem(song, index) {
     downloadButton.className = "action-btn download";
     downloadButton.type = "button";
     downloadButton.title = "下载";
+    downloadButton.setAttribute("aria-label", "下载");
+    downloadButton.setAttribute("aria-haspopup", "dialog");
+    downloadButton.setAttribute("aria-controls", "downloadChooser");
     downloadButton.innerHTML = '<i class="fas fa-download"></i>';
     downloadButton.addEventListener("click", (event) => {
         event.stopPropagation();
-        showQualityMenu(event, index, "search");
+        openDownloadChooser([song]);
     });
-
-    const qualityMenu = document.createElement("div");
-    qualityMenu.className = "quality-menu";
-
-    const qualityOptions = [
-        { label: "标准音质", suffix: " (128k)", quality: "128" },
-        { label: "高音质", suffix: " (192k)", quality: "192" },
-        { label: "超高音质", suffix: " (320k)", quality: "320" },
-        { label: "无损音质", suffix: "", quality: "999" },
-    ];
-
-    qualityOptions.forEach(option => {
-        const qualityItem = document.createElement("div");
-        qualityItem.className = "quality-option";
-        qualityItem.textContent = `${option.label}${option.suffix}`;
-        qualityItem.addEventListener("click", (event) => {
-            downloadWithQuality(event, index, "search", option.quality);
-        });
-        qualityMenu.appendChild(qualityItem);
-    });
-
-    downloadButton.appendChild(qualityMenu);
 
     actions.appendChild(favoriteButton);
     actions.appendChild(playButton);
@@ -4087,10 +3874,13 @@ function createSearchResultItem(song, index) {
     nasDownloadButton.className = "action-btn nas-download";
     nasDownloadButton.type = "button";
     nasDownloadButton.title = "下载到 NAS";
+    nasDownloadButton.setAttribute("aria-label", "下载到 NAS");
+    nasDownloadButton.setAttribute("aria-haspopup", "dialog");
+    nasDownloadButton.setAttribute("aria-controls", "downloadChooser");
     nasDownloadButton.innerHTML = '<i class="fas fa-hdd"></i>';
     nasDownloadButton.addEventListener("click", (event) => {
         event.stopPropagation();
-        showQualityMenu(event, index, "search", true);
+        openDownloadChooser([song], { preferNas: true });
     });
     actions.appendChild(nasDownloadButton);
 
@@ -4177,7 +3967,6 @@ function updateImportSelectedButton() {
 
     if (count === 0) {
         closeImportSelectedMenu();
-        closeDownloadSelectedMenu();
     }
 
     // 同步更新全选按钮状态
@@ -4192,211 +3981,100 @@ function updateImportSelectedButton() {
     }
 }
 
-function openDownloadSelectedMenu() {
-    if (!dom.downloadSelectedMenu || !dom.downloadSelectedBtn || dom.downloadSelectedBtn.disabled) {
-        return;
-    }
-    dom.downloadSelectedMenu.removeAttribute("hidden");
-    dom.downloadSelectedBtn.setAttribute("aria-expanded", "true");
+let downloadSelection = null;
 
-    downloadSelectedMenuOutsideHandler = (event) => {
-        if (!dom.downloadSelectedMenu || !dom.downloadSelectedBtn) {
-            return;
-        }
-        if (dom.downloadSelectedMenu.contains(event.target) || dom.downloadSelectedBtn.contains(event.target)) {
-            return;
-        }
-        closeDownloadSelectedMenu();
-    };
+function initializeDownloadChooser() {
+    document.querySelectorAll("[data-download-list]").forEach(button => {
+        button.addEventListener("click", event => {
+            event.stopPropagation();
+            const { downloadList, downloadNas } = button.dataset;
+            const preferNas = downloadNas !== undefined;
+            if (downloadList === "search") {
+                ensureSelectedSearchResultsSet();
+                const results = state.searchResults;
+                const indices = [...state.selectedSearchResults];
+                const songs = indices.map(index => results[index]);
+                openDownloadChooser(songs, {
+                    listLabel: "已选歌曲",
+                    onComplete() {
+                        if (state.searchResults === results && indices.length === state.selectedSearchResults.size &&
+                            indices.every(index => state.selectedSearchResults.has(index))) {
+                            resetSelectedSearchResults();
+                        }
+                    }
+                });
+            } else if (downloadList === "playlist") {
+                openDownloadChooser(state.playlistSongs, { listLabel: "播放列表", preferNas });
+            } else if (downloadList === "favorites") {
+                openDownloadChooser(state.favoriteSongs, { listLabel: "收藏列表", preferNas });
+            }
+        });
+    });
 
-    setTimeout(() => {
-        document.addEventListener("click", downloadSelectedMenuOutsideHandler);
-    }, 0);
-}
+    dom.downloadChooserCancel.addEventListener("click", () => dom.downloadChooser.close());
+    dom.downloadChooser.addEventListener("close", () => {
+        if (!dom.downloadChooser.open) downloadSelection = null;
+    });
+    dom.downloadChooserForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const destination = event.submitter?.value;
+        if (!dom.downloadChooser.open || !downloadSelection || !["local", "nas"].includes(destination)) return;
 
-function closeDownloadSelectedMenu() {
-    if (!dom.downloadSelectedMenu || !dom.downloadSelectedBtn) {
-        return;
-    }
-    if (!dom.downloadSelectedMenu.hasAttribute("hidden")) {
-        dom.downloadSelectedMenu.setAttribute("hidden", "");
-        dom.downloadSelectedBtn.setAttribute("aria-expanded", "false");
-    }
-    if (downloadSelectedMenuOutsideHandler) {
-        document.removeEventListener("click", downloadSelectedMenuOutsideHandler);
-        downloadSelectedMenuOutsideHandler = null;
-    }
-}
+        const { songs, listLabel, onComplete } = downloadSelection;
+        const quality = dom.downloadChooserQuality.value;
+        const qualityLabel = dom.downloadChooserQuality.selectedOptions?.[0]?.textContent || quality;
+        dom.downloadChooser.close();
 
-function hideAllPlaylistDownloadMenus() {
-    const menus = [
-        { menu: dom.downloadPlaylistMenu, btn: dom.downloadPlaylistBtn },
-        { menu: dom.downloadPlaylistNasMenu, btn: dom.downloadPlaylistNasBtn },
-        { menu: dom.mobileDownloadPlaylistMenu, btn: dom.mobileDownloadPlaylistBtn },
-        { menu: dom.mobileDownloadPlaylistNasMenu, btn: dom.mobileDownloadPlaylistNasBtn },
-        { menu: dom.downloadFavoritesMenu, btn: dom.downloadFavoritesBtn },
-        { menu: dom.downloadFavoritesNasMenu, btn: dom.downloadFavoritesNasBtn },
-        { menu: dom.mobileDownloadFavoritesMenu, btn: dom.mobileDownloadFavoritesBtn },
-        { menu: dom.mobileDownloadFavoritesNasMenu, btn: dom.mobileDownloadFavoritesNasBtn }
-    ];
-
-    menus.forEach(({ menu, btn }) => {
-        if (menu && !menu.hidden) {
-            menu.hidden = true;
-            btn?.setAttribute("aria-expanded", "false");
+        if (destination === "nas") {
+            if (await queueNasSongs(songs, quality)) onComplete?.();
+        } else if (listLabel) {
+            await downloadLocalBatch(songs, quality, qualityLabel, listLabel);
+            onComplete?.();
+        } else {
+            try {
+                await downloadSong(songs[0], quality);
+            } catch (error) {
+                // downloadSong already reports errors. Batch downloads collect them separately.
+            }
         }
     });
 }
 
-async function batchDownloadSongs(quality = "320", isNas = false) {
-    ensureSelectedSearchResultsSet();
-    const count = state.selectedSearchResults.size;
-    if (count === 0) return;
-
-    const indices = Array.from(state.selectedSearchResults);
-    const songsToDownload = indices.map(idx => state.searchResults[idx]).filter(Boolean);
-
-    if (songsToDownload.length === 0) return;
-    if (isNas) {
-        if (await queueNasSongs(songsToDownload, quality)) resetSelectedSearchResults();
+function openDownloadChooser(songs = [], { listLabel, preferNas, onComplete } = {}) {
+    const selection = songs.filter(Boolean);
+    if (selection.length === 0) {
+        if (listLabel) showNotification(`${listLabel}为空`, "warning");
         return;
     }
+    if (dom.downloadChooser.open) return;
 
-    const actionText = "下载";
-    const qualityTextMap = {
-        "128": "标准 (128k)",
-        "192": "高音质 (192k)",
-        "320": "超高音质 (320k)",
-        "999": "无损"
-    };
-    const qualityText = qualityTextMap[quality] || quality;
-    
-    showNotification(`正在以 ${qualityText} 批量${actionText} ${songsToDownload.length} 首歌曲...`, "info");
-
-    let successCount = 0;
-    let failCount = 0;
-    const errorSongs = [];
-
-    for (const song of songsToDownload) {
-        try {
-            await downloadSong(song, quality);
-            successCount++;
-        } catch (error) {
-            console.error(`${actionText}失败: ${song.name}`, error);
-            failCount++;
-            errorSongs.push({ song, error });
-        }
-        // 添加一点延迟避免请求过快
-        await new Promise(resolve => setTimeout(resolve, 500));
-    }
-
-    if (failCount === 0) {
-        showNotification(`批量${actionText}完成！共成功 ${successCount} 首。`, "success");
-    } else {
-        showNotification(`批量${actionText}结束。成功: ${successCount}, 失败: ${failCount}`, "info");
-        showDownloadErrorModal(errorSongs, actionText);
-    }
-
-    // 下载完成后清空选择
-    resetSelectedSearchResults();
+    downloadSelection = { songs: selection, listLabel, onComplete };
+    dom.downloadChooserSummary.textContent = listLabel
+        ? `${listLabel} · ${selection.length} 首歌曲`
+        : selection[0].name || "未知歌曲";
+    dom.downloadChooserQuality.value = "320";
+    dom.downloadChooser.showModal();
+    if (preferNas) dom.downloadChooserNas.focus();
 }
 
-/**
- * 下载当前播放列表中的所有歌曲
- * @param {boolean} isNas 是否下载到 NAS
- * @param {string} quality 音质
- */
-async function downloadCurrentPlaylist(isNas = false, quality = "320") {
-    const songs = Array.isArray(state.playlistSongs) ? state.playlistSongs : [];
-    if (songs.length === 0) {
-        showNotification("播放列表为空", "warning");
-        return;
-    }
-    if (isNas) {
-        await queueNasSongs(songs, quality);
-        return;
-    }
-
-    const actionText = "下载";
-    const qualityTextMap = {
-        "128": "标准 (128k)",
-        "192": "高音质 (192k)",
-        "320": "超高音质 (320k)",
-        "999": "无损"
-    };
-    const qualityText = qualityTextMap[quality] || quality;
-    
-    showNotification(`开始以 ${qualityText} 批量${actionText}播放列表中的 ${songs.length} 首歌曲...`, "info");
-
-    let successCount = 0;
-    let failCount = 0;
-    const errorSongs = [];
-
+async function downloadLocalBatch(songs, quality, qualityLabel, listLabel) {
+    showNotification(`开始以 ${qualityLabel} 下载${listLabel}中的 ${songs.length} 首歌曲…`, "info");
+    const errors = [];
     for (const song of songs) {
         try {
             await downloadSong(song, quality);
-            successCount++;
         } catch (error) {
-            console.error(`${actionText}失败: ${song.name}`, error);
-            failCount++;
-            errorSongs.push({ song, error });
+            errors.push({ song, error });
         }
-        // 添加一点延迟避免请求过快
         await new Promise(resolve => setTimeout(resolve, 500));
     }
 
-    if (failCount === 0) {
-        showNotification(`播放列表批量${actionText}完成！共成功 ${successCount} 首。`, "success");
+    const successCount = songs.length - errors.length;
+    if (errors.length) {
+        showNotification(`${listLabel}批量下载结束。成功 ${successCount} 首，失败 ${errors.length} 首`, "info");
+        showDownloadErrorModal(errors);
     } else {
-        showNotification(`播放列表批量${actionText}结束。成功: ${successCount}, 失败: ${failCount}`, "info");
-        showDownloadErrorModal(errorSongs, actionText);
-    }
-}
-
-async function downloadFavorites(isNas = false, quality = "320") {
-    const songs = Array.isArray(state.favoriteSongs) ? state.favoriteSongs : [];
-    if (songs.length === 0) {
-        showNotification("收藏列表为空", "warning");
-        return;
-    }
-    if (isNas) {
-        await queueNasSongs(songs, quality);
-        return;
-    }
-
-    const actionText = "下载";
-    const qualityTextMap = {
-        "128": "标准 (128k)",
-        "192": "高音质 (192k)",
-        "320": "超高音质 (320k)",
-        "999": "无损"
-    };
-    const qualityText = qualityTextMap[quality] || quality;
-    
-    showNotification(`开始以 ${qualityText} 批量${actionText}收藏列表中的 ${songs.length} 首歌曲...`, "info");
-
-    let successCount = 0;
-    let failCount = 0;
-    const errorSongs = [];
-
-    for (const song of songs) {
-        try {
-            await downloadSong(song, quality);
-            successCount++;
-        } catch (error) {
-            console.error(`${actionText}失败: ${song.name}`, error);
-            failCount++;
-            errorSongs.push({ song, error });
-        }
-        // 添加一点延迟避免请求过快
-        await new Promise(resolve => setTimeout(resolve, 500));
-    }
-
-    if (failCount === 0) {
-        showNotification(`收藏列表批量${actionText}完成！共成功 ${successCount} 首。`, "success");
-    } else {
-        showNotification(`收藏列表批量${actionText}结束。成功: ${successCount}, 失败: ${failCount}`, "info");
-        showDownloadErrorModal(errorSongs, actionText);
+        showNotification(`${listLabel}批量下载完成，共 ${successCount} 首`, "success");
     }
 }
 
@@ -4723,91 +4401,6 @@ function displaySearchResults(newItems, options = {}) {
     const totalRendered = state.renderedSearchCount;
     debugLog(`显示搜索结果: 新增 ${appendedCount} 个结果, 总计 ${totalRendered} 个, 加载更多按钮: ${state.hasMoreResults ? "显示" : "隐藏"}`);
     updateFavoriteIcons();
-}
-
-// 显示质量选择菜单
-function showQualityMenu(event, index, type, isNas = false) {
-    event.stopPropagation();
-
-    // 移除现有的质量菜单
-    const existingMenu = document.querySelector(".dynamic-quality-menu");
-    if (existingMenu) {
-        existingMenu.remove();
-    }
-
-    // 创建新的质量菜单
-    const menu = document.createElement("div");
-    menu.className = "dynamic-quality-menu" + (isNas ? " nas-quality-menu" : "");
-    menu.innerHTML = `
-        <div class="quality-option" onclick="downloadWithQuality(event, ${index}, '${type}', '128', ${isNas})">标准音质 (128k)</div>
-        <div class="quality-option" onclick="downloadWithQuality(event, ${index}, '${type}', '192', ${isNas})">高音质 (192k)</div>
-        <div class="quality-option" onclick="downloadWithQuality(event, ${index}, '${type}', '320', ${isNas})">超高音质 (320k)</div>
-        <div class="quality-option" onclick="downloadWithQuality(event, ${index}, '${type}', '999', ${isNas})">无损音质</div>
-    `;
-
-    // 设置菜单位置
-    const button = event.target.closest("button");
-    const rect = button.getBoundingClientRect();
-    menu.style.position = "fixed";
-    menu.style.top = (rect.bottom + 5) + "px";
-    menu.style.left = Math.max(8, Math.min(rect.left - 50, window.innerWidth - 200)) + "px";
-    menu.style.maxHeight = Math.max(100, window.innerHeight - rect.bottom - 16) + "px";
-    menu.style.overflowY = "auto";
-    menu.style.zIndex = "10000";
-
-    // 添加到body
-    document.body.appendChild(menu);
-
-    // 点击其他地方关闭菜单
-    setTimeout(() => {
-        document.addEventListener("click", function closeMenu(e) {
-            if (!menu.contains(e.target)) {
-                menu.remove();
-                document.removeEventListener("click", closeMenu);
-            }
-        });
-    }, 0);
-}
-
-// 根据质量下载 - 支持播放列表模式
-async function downloadWithQuality(event, index, type, quality, isNas = false) {
-    event.stopPropagation();
-    let song;
-
-    if (type === "search") {
-        song = state.searchResults[index];
-    } else if (type === "online") {
-        song = state.onlineSongs[index];
-    } else if (type === "playlist") {
-        song = state.playlistSongs[index];
-    } else if (type === "favorites") {
-        song = state.favoriteSongs[index];
-    }
-
-    if (!song) return;
-
-    // 关闭菜单并移除 menu-active 类
-    document.querySelectorAll(".quality-menu").forEach(menu => {
-        menu.classList.remove("show");
-        const parentItem = menu.closest(".search-result-item");
-        if (parentItem) parentItem.classList.remove("menu-active");
-    });
-
-    // 关闭动态质量菜单
-    const dynamicMenu = document.querySelector(".dynamic-quality-menu");
-    if (dynamicMenu) {
-        dynamicMenu.remove();
-    }
-
-    try {
-        if (isNas) {
-            await downloadSongToNas(song, quality);
-        } else {
-            await downloadSong(song, quality);
-        }
-    } catch (error) {
-        throw error; // 重新抛出错误，以便调用者（如批量下载）能捕获失败
-    }
 }
 
 // 修复：播放搜索结果 - 添加到播放列表而不是清空
@@ -5178,10 +4771,10 @@ function renderPlaylist() {
             <button class="playlist-item-favorite action-btn favorite favorite-toggle" type="button" data-playlist-action="favorite" data-index="${index}" data-favorite-key="${window.SolaraNas.escapeHtml(songKey)}" title="收藏" aria-label="收藏">
                 <i class="fa-regular fa-heart"></i>
             </button>
-            <button class="playlist-item-nas-download" type="button" data-playlist-action="nas-download" data-index="${index}" title="下载到 NAS">
+            <button class="playlist-item-nas-download" type="button" data-playlist-action="nas-download" data-index="${index}" aria-haspopup="dialog" aria-controls="downloadChooser" title="下载到 NAS">
                 <i class="fas fa-hdd"></i>
             </button>
-            <button class="playlist-item-download" type="button" data-playlist-action="download" data-index="${index}" title="下载">
+            <button class="playlist-item-download" type="button" data-playlist-action="download" data-index="${index}" aria-haspopup="dialog" aria-controls="downloadChooser" title="下载">
                 <i class="fas fa-download"></i>
             </button>
             <button class="playlist-item-remove" type="button" data-playlist-action="remove" data-index="${index}" title="从播放列表移除">
@@ -5447,10 +5040,10 @@ function renderFavorites() {
             <button class="favorite-item-action favorite-item-action--add" type="button" data-favorite-action="add" data-index="${index}" title="添加到播放列表" aria-label="添加到播放列表">
                 <i class="fas fa-plus"></i>
             </button>
-            <button class="favorite-item-action favorite-item-action--nas-download" type="button" data-favorite-action="nas-download" data-index="${index}" title="下载到 NAS" aria-label="下载到 NAS">
+            <button class="favorite-item-action favorite-item-action--nas-download" type="button" data-favorite-action="nas-download" data-index="${index}" aria-haspopup="dialog" aria-controls="downloadChooser" title="下载到 NAS" aria-label="下载到 NAS">
                 <i class="fas fa-hdd"></i>
             </button>
-            <button class="favorite-item-action favorite-item-action--download" type="button" data-favorite-action="download" data-index="${index}" title="下载" aria-label="下载">
+            <button class="favorite-item-action favorite-item-action--download" type="button" data-favorite-action="download" data-index="${index}" aria-haspopup="dialog" aria-controls="downloadChooser" title="下载" aria-label="下载">
                 <i class="fas fa-download"></i>
             </button>
             <button class="favorite-item-action favorite-item-action--remove" type="button" data-favorite-action="remove" data-index="${index}" title="从收藏列表移除" aria-label="从收藏列表移除">
@@ -6477,9 +6070,6 @@ function parseLyrics(lyricText) {
     if (state.lyricsData.length) {
         dom.lyrics.classList.remove('empty');
         dom.lyrics.dataset.placeholder = 'default';
-        dom.container.classList.remove('lyrics-unavailable');
-        const status = document.getElementById('lyricsStatus');
-        if (status) status.textContent = '同步歌词';
         displayLyrics();
     }
 }
@@ -6496,9 +6086,6 @@ function setLyricsMessage(message, kind = 'empty') {
     dom.lyrics.classList.add('empty');
     dom.lyrics.dataset.placeholder = 'message';
     dom.lyrics.dataset.state = kind;
-    dom.container.classList.add('lyrics-unavailable');
-    const status = document.getElementById('lyricsStatus');
-    if (status) status.textContent = message;
 }
 
 function setLyricsContentHtml(html) {
@@ -6513,7 +6100,6 @@ function setLyricsContentHtml(html) {
 function clearLyricsContent() {
     state.lyricsRequest = (state.lyricsRequest || 0) + 1;
     state.lyricsController?.abort();
-    dom.container.classList.add('lyrics-unavailable');
     setLyricsContentHtml("");
     state.lyricsData = [];
     state.currentLyricLine = -1;
@@ -6730,16 +6316,12 @@ async function downloadSong(song, quality = "320") {
 async function queueNasSongs(songs, quality = "320") {
     try {
         await window.SolaraDownloads.enqueue(songs.map(song => sanitizeImportedSong(song)), quality);
-        showNotification(`已提交 ${songs.length} 首歌曲到 NAS 队列，关闭页面不影响已接收任务`, "success");
+        showNotification(`已提交 ${songs.length} 首歌曲到 NAS 队列，可在「NAS 下载」查看状态；关闭页面不影响已接收任务`, "success");
         return true;
     } catch (error) {
         showNotification(`提交 NAS 下载失败：${error.message}`, "error");
         return false;
     }
-}
-
-async function downloadSongToNas(song, quality = "320") {
-    return queueNasSongs([song], quality);
 }
 
 // 修复：移动端视图切换

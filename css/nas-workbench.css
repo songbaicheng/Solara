@@ -1,5 +1,5 @@
 /* Focused NAS workbench; keep existing glass, palette and player chrome. */
-.nas-downloads-entry, .nas-downloads-panel button, #lyricsToggle {
+.nas-downloads-entry, .nas-downloads-panel button, .download-chooser select {
     border: 1px solid var(--border-color);
     border-radius: 10px;
     background: var(--component-bg);
@@ -11,7 +11,7 @@
 .nas-downloads-entry { position: absolute; left: 0; top: 8px; }
 .nas-downloads-entry:hover, .nas-downloads-panel button:hover { color: var(--primary-color); }
 .nas-downloads-panel button:disabled { opacity: .55; cursor: wait; }
-.nas-downloads-panel button:focus-visible, .nas-downloads-entry:focus-visible, #lyricsToggle:focus-visible {
+.nas-downloads-panel button:focus-visible, .nas-downloads-entry:focus-visible, .download-chooser select:focus-visible {
     outline: 2px solid var(--primary-color); outline-offset: 3px;
 }
 .nas-downloads-panel {
@@ -56,51 +56,12 @@
 .dark-mode .download-job__warning { color: #eec989; }
 .download-job--failed { border-left: 3px solid #cb7167; }
 .download-job button { margin-top: 10px; font-size: .85rem; }
-.nas-version { display: block; opacity: .6; font-size: .68rem; margin-top: 8px; letter-spacing: .06em; }
-.nas-downloads-panel .nas-version { text-align: right; }
-.lyrics-status-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; font-size: .75rem; color: var(--text-secondary-color); }
-#lyricsStatus { min-width: 0; overflow-wrap: anywhere; }
-#lyricsToggle { padding: 4px 8px; flex-shrink: 0; font-size: .75rem; }
-#lyricsToggle[aria-pressed="true"] { color: var(--primary-color); }
 .source-menu button.source-option { width: 100%; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
 .source-menu button.source-option.active { color: var(--primary-color); }
 .source-menu button.source-option:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
 #progressBar { touch-action: pan-y; }
 #progressBar:disabled { opacity: .45; cursor: not-allowed; }
-html.desktop-view .container.lyrics-unavailable:not(.search-mode):not(.lyrics-forced-open) {
-    grid-template-areas: "header header header" "search search search" "cover playlist playlist" "controls controls controls";
-}
-html.desktop-view .lyrics-unavailable:not(.lyrics-forced-open) #lyrics { display: none; }
-html.desktop-view .container, html.desktop-view .controls { grid-template-columns: 300px minmax(0, 1fr) minmax(0, 1fr); }
-html.desktop-view .cover-area { min-height: 0; }
-html.desktop-view .album-cover { flex-shrink: 1; }
 
-/* Compact the existing mobile player rather than adding a second control bar. */
-body.mobile-view .container {
-    min-height: 0;
-    height: 100%;
-    max-height: none;
-    aspect-ratio: auto;
-    min-width: 0;
-    padding: 16px 14px 12px;
-    gap: 12px;
-    overflow-y: auto;
-    overflow-x: hidden;
-}
-body.mobile-view .mobile-toolbar { margin-top: 0; gap: 8px; flex-shrink: 0; }
-body.mobile-view .mobile-toolbar__title { min-width: 0; font-size: .95rem; }
-body.mobile-view .mobile-toolbar__button { flex-shrink: 0; }
-body.mobile-view .mobile-toolbar__actions { gap: 8px; }
-body.mobile-view .main-content { flex: 1 0 auto; gap: 10px; }
-body.mobile-view .cover-area { gap: 12px; }
-body.mobile-view .mobile-turntable__platter { width: min(68vw, 270px, 34dvh); }
-body.mobile-view .transport-controls { gap: 6px; min-width: 0; }
-body.mobile-view .transport-button { width: 42px; height: 42px; flex: 0 0 42px; }
-body.mobile-view .transport-button--play { width: 58px; height: 58px; flex-basis: 58px; }
-body.mobile-view .controls { gap: 12px; flex-shrink: 0; padding-bottom: 4px; }
-body.mobile-view .lyrics-status-row { color: rgba(255,255,255,.65); margin-top: 4px; }
-body.mobile-view #lyricsToggle { color: #dbe5e3; background: rgba(255,255,255,.06); }
-body.mobile-view .nas-version { margin-top: 4px; color: #dbe5e3; }
 body.mobile-view .nas-downloads-panel {
     width: calc(100vw - 20px); max-width: calc(100vw - 20px);
     max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
@@ -113,6 +74,11 @@ body.mobile-view .nas-downloads-panel .is-error, body.mobile-view .download-job_
 body.mobile-view .download-job__warning { color: #eec989; }
 body.mobile-view .nas-downloads-toolbar { align-items: flex-start; }
 body.mobile-view .download-job { padding: 12px; }
-body.mobile-view .search-result-info { min-width: 0; }
-body.mobile-view .search-result-actions { gap: 5px; flex-wrap: wrap; max-width: 114px; }
-body.mobile-view .search-result-actions .action-btn { padding: 7px; }
+
+dialog.nas-downloads-panel.download-chooser { width: min(380px, calc(100vw - 32px)); }
+#downloadChooserSummary { margin: 14px 0; color: var(--text-secondary-color); }
+.download-chooser__quality { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.download-chooser select { max-width: 100%; }
+.dark-mode .download-chooser select, body.mobile-view .download-chooser select { color-scheme: dark; }
+.download-chooser select option { color: CanvasText; background: Canvas; }
+.download-chooser__destinations { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }

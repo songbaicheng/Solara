@@ -180,11 +180,7 @@
             if (dom.playerQualityMenu && dom.playerQualityMenu.contains(target)) {
                 return;
             }
-            if (target && typeof target.closest === "function" && (
-                target.closest(".quality-menu") || 
-                target.closest(".dynamic-quality-menu") || 
-                target.closest(".nas-quality-menu")
-            )) {
+            if (target && typeof target.closest === "function" && target.closest("#downloadChooser, #downloadsPanel")) {
                 return;
             }
 
